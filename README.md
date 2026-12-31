@@ -17,8 +17,19 @@ The supplied PDF documents are fictional demo data. Maya is a demo patient; the 
 - macOS
 - Python 3.12
 - Node.js and npm
+- Tesseract OCR with English language data
 
 ## Installation
+
+Install the local OCR engine:
+
+```bash
+brew install tesseract
+tesseract --version
+tesseract --list-langs
+```
+
+Confirm that `eng` is listed.
 
 From the repository root:
 
@@ -84,7 +95,7 @@ Open:
 
 ## Current milestone
 
-Milestone 4 authentication is implemented and awaiting review:
+Milestone 4 authentication is implemented and awaiting review. Milestone 5 Part A document ingestion is implemented:
 
 - Register and sign in
 - Secure password storage
@@ -92,8 +103,19 @@ Milestone 4 authentication is implemented and awaiting review:
 - Logout and session revocation
 - Login throttling
 - Protected account endpoint
+- Idempotent local import of the supplied demo PDFs
+- Page-level text extraction and reviewed-fact source checks
+- Local Tesseract OCR support in the document extraction service for scanned PDFs and JPEG/PNG images
 
-The full patient document, history, medicine and AI features are completed in later milestones.
+The document upload screen, history, medicines, and AI chat are not implemented yet. User-facing upload is planned for the next part; the AI assistant remains a later milestone.
+
+To import the supplied demo PDFs into an existing account:
+
+```bash
+cd backend
+.venv/bin/python -m app.cli load-documents --email person@example.com
+cd ..
+```
 
 ## Test
 

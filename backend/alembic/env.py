@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 from app.core.db import Base
 from app.core.config import get_settings
 from app.auth import models as auth_models
+from app.documents import models as document_models
 
 config = context.config
 if config.config_file_name:
