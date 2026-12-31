@@ -6,10 +6,12 @@ from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.errors import ApiError
 from app.core.security import validate_request_origin
+from app.documents.routes import router as documents_router
 
 settings = get_settings()
 app = FastAPI(title="MyCare")
 app.include_router(auth_router)
+app.include_router(documents_router)
 
 
 @app.on_event("startup")

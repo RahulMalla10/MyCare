@@ -16,7 +16,7 @@ The supplied PDF documents are fictional demo data. Maya is a demo patient; the 
 
 - macOS
 - Python 3.12
-- Node.js and npm
+- Node.js 24 and npm (needed by the current frontend test environment)
 - Tesseract OCR with English language data
 
 ## Installation
@@ -95,7 +95,7 @@ Open:
 
 ## Current milestone
 
-Milestone 4 authentication is implemented and awaiting review. Milestone 5 Part A document ingestion is implemented:
+Milestone 4 authentication is implemented and awaiting review. Milestone 5 Parts A and B are implemented and awaiting review:
 
 - Register and sign in
 - Secure password storage
@@ -106,8 +106,10 @@ Milestone 4 authentication is implemented and awaiting review. Milestone 5 Part 
 - Idempotent local import of the supplied demo PDFs
 - Page-level text extraction and reviewed-fact source checks
 - Local Tesseract OCR support in the document extraction service for scanned PDFs and JPEG/PNG images
+- A private document library with multi-file PDF, JPEG/JPG, and PNG uploads
+- Original document previews, page-level extracted text, and reviewed facts with source IDs and page references
 
-The document upload screen, history, medicines, and AI chat are not implemented yet. User-facing upload is planned for the next part; the AI assistant remains a later milestone.
+My History, My Medicines, and the rest of the patient portal are still in progress. AI chat remains a later milestone. Summaries are shown only from reviewed facts; the app does not invent a summary for other uploads.
 
 To import the supplied demo PDFs into an existing account:
 
@@ -125,6 +127,7 @@ cd backend
 cd ..
 
 cd frontend
+npm test
 npm run build
 npm run lint
 cd ..

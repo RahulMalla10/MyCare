@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthPage } from './features/auth/AuthPage'
+import { DocumentsPage } from './features/documents/DocumentsPage'
 import { api } from './shared/api'
 import type { AuthUser } from './shared/api'
 import './App.css'
@@ -60,10 +61,8 @@ function App() {
                 </div>
                 <button type="button" className="secondary-button" onClick={logout}>Sign out</button>
               </header>
-              <section className="account-content" aria-labelledby="account-title">
-                <p className="eyebrow">Secure account</p>
-                <h1 id="account-title">You are signed in</h1>
-                <p>Milestone 4 authentication is ready. Patient portal features begin in the next milestone.</p>
+              <section className="account-content" aria-label="Document library">
+                <DocumentsPage />
               </section>
             </main>
           ) : <Navigate to="/login" replace />

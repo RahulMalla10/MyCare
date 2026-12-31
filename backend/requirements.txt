@@ -52,6 +52,7 @@ pypdf==7.4.2
 pypdfium2==5.16.1
 pytest==9.2.0
 python-dotenv==1.2.5
+python-multipart==0.0.37
 PyYAML==6.0.5
 requests==2.34.2
 rich==15.0.0

@@ -33,6 +33,7 @@ def test_context(tmp_path) -> Iterator[tuple[TestClient, Session]]:
         allow_multiple_accounts=False,
         allowed_hosts="testserver",
         allowed_origins="http://testserver",
+        document_storage_dir=tmp_path / "documents",
     )
 
     app.dependency_overrides[get_db] = override_db

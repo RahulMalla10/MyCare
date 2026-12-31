@@ -28,8 +28,12 @@ class ReviewedFactImportError(ValueError):
     pass
 
 
+def get_patient_profile(db: Session, user_id: int) -> PatientProfile | None:
+    return db.scalar(select(PatientProfile).where(PatientProfile.user_id == user_id))
+
+
 def ensure_patient_profile(db: Session, user: User) -> PatientProfile:
-    profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == user.id))
+    profile = get_patient_profile(db, user.id)
     if profile:
         return profile
     profile = PatientProfile(user_id=user.id, created_at=datetime.now(UTC).replace(tzinfo=None))
@@ -104,6 +108,93 @@ def ingest_document(
         storage_path.unlink(missing_ok=True)
         raise
     return document, True
+
+
+def list_patient_documents(db: Session, patient_id: int) -> list[tuple[Document, int]]:
+    reviewed_fact_count = (
+        select(func.count(Fact.id))
+        .join(DocumentPage, Fact.page_id == DocumentPage.id)
+        .where(
+            DocumentPage.document_id == Document.id,
+            Fact.patient_id == patient_id,
+            Fact.review_status == "reviewed",
+            Fact.source_type == "DOCUMENT_EXTRACTED",
+        )
+        .correlate(Document)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(Document, reviewed_fact_count)
+        .where(Document.patient_id == patient_id)
+        .order_by(Document.created_at.desc(), Document.id.desc())
+    )
+    return [(document, int(count or 0)) for document, count in rows]
+
+
+def count_reviewed_facts_for_document(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+) -> int:
+    count = db.scalar(
+        select(func.count(Fact.id))
+        .join(DocumentPage, Fact.page_id == DocumentPage.id)
+        .where(
+            DocumentPage.document_id == document_id,
+            Fact.patient_id == patient_id,
+            Fact.review_status == "reviewed",
+            Fact.source_type == "DOCUMENT_EXTRACTED",
+        )
+    )
+    return int(count or 0)
+
+
+def get_patient_document(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+) -> Document | None:
+    return db.scalar(
+        select(Document).where(
+            Document.id == document_id,
+            Document.patient_id == patient_id,
+        )
+    )
+
+
+def get_patient_document_detail(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+) -> tuple[Document, list[DocumentPage], list[tuple[Fact, int]], int] | None:
+    document = get_patient_document(db, patient_id, document_id)
+    if not document:
+        return None
+
+    pages = list(
+        db.scalars(
+            select(DocumentPage)
+            .where(DocumentPage.document_id == document.id)
+            .order_by(DocumentPage.page_no)
+        )
+    )
+    fact_rows = list(
+        db.execute(
+            select(Fact, DocumentPage.page_no)
+            .join(DocumentPage, Fact.page_id == DocumentPage.id)
+            .where(
+                DocumentPage.document_id == document.id,
+                Fact.patient_id == patient_id,
+            )
+            .order_by(DocumentPage.page_no, Fact.fact_id)
+        )
+    )
+    reviewed_fact_count = sum(
+        1
+        for fact, _ in fact_rows
+        if fact.review_status == "reviewed" and fact.source_type == "DOCUMENT_EXTRACTED"
+    )
+    return document, pages, [(fact, page_no) for fact, page_no in fact_rows], reviewed_fact_count
 
 
 def import_reviewed_facts(
