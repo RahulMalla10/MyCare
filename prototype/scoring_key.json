@@ -1,0 +1,542 @@
+[
+  {
+    "row_id": "S001",
+    "approach": "B",
+    "question_id": "Q16",
+    "run": 1
+  },
+  {
+    "row_id": "S002",
+    "approach": "A",
+    "question_id": "Q07",
+    "run": 1
+  },
+  {
+    "row_id": "S003",
+    "approach": "B",
+    "question_id": "Q13",
+    "run": 1
+  },
+  {
+    "row_id": "S004",
+    "approach": "A",
+    "question_id": "Q30",
+    "run": 1
+  },
+  {
+    "row_id": "S005",
+    "approach": "C",
+    "question_id": "Q21",
+    "run": 1
+  },
+  {
+    "row_id": "S006",
+    "approach": "B",
+    "question_id": "Q14",
+    "run": 1
+  },
+  {
+    "row_id": "S007",
+    "approach": "A",
+    "question_id": "Q26",
+    "run": 1
+  },
+  {
+    "row_id": "S008",
+    "approach": "A",
+    "question_id": "Q29",
+    "run": 1
+  },
+  {
+    "row_id": "S009",
+    "approach": "B",
+    "question_id": "Q12",
+    "run": 1
+  },
+  {
+    "row_id": "S010",
+    "approach": "B",
+    "question_id": "Q15",
+    "run": 1
+  },
+  {
+    "row_id": "S011",
+    "approach": "A",
+    "question_id": "Q11",
+    "run": 1
+  },
+  {
+    "row_id": "S012",
+    "approach": "A",
+    "question_id": "Q03",
+    "run": 1
+  },
+  {
+    "row_id": "S013",
+    "approach": "A",
+    "question_id": "Q23",
+    "run": 1
+  },
+  {
+    "row_id": "S014",
+    "approach": "B",
+    "question_id": "Q20",
+    "run": 1
+  },
+  {
+    "row_id": "S015",
+    "approach": "C",
+    "question_id": "Q10",
+    "run": 1
+  },
+  {
+    "row_id": "S016",
+    "approach": "A",
+    "question_id": "Q10",
+    "run": 1
+  },
+  {
+    "row_id": "S017",
+    "approach": "A",
+    "question_id": "Q09",
+    "run": 1
+  },
+  {
+    "row_id": "S018",
+    "approach": "C",
+    "question_id": "Q02",
+    "run": 1
+  },
+  {
+    "row_id": "S019",
+    "approach": "C",
+    "question_id": "Q28",
+    "run": 1
+  },
+  {
+    "row_id": "S020",
+    "approach": "A",
+    "question_id": "Q28",
+    "run": 1
+  },
+  {
+    "row_id": "S021",
+    "approach": "B",
+    "question_id": "Q03",
+    "run": 1
+  },
+  {
+    "row_id": "S022",
+    "approach": "B",
+    "question_id": "Q30",
+    "run": 1
+  },
+  {
+    "row_id": "S023",
+    "approach": "A",
+    "question_id": "Q05",
+    "run": 1
+  },
+  {
+    "row_id": "S024",
+    "approach": "C",
+    "question_id": "Q14",
+    "run": 1
+  },
+  {
+    "row_id": "S025",
+    "approach": "A",
+    "question_id": "Q22",
+    "run": 1
+  },
+  {
+    "row_id": "S026",
+    "approach": "B",
+    "question_id": "Q09",
+    "run": 1
+  },
+  {
+    "row_id": "S027",
+    "approach": "C",
+    "question_id": "Q22",
+    "run": 1
+  },
+  {
+    "row_id": "S028",
+    "approach": "C",
+    "question_id": "Q01",
+    "run": 1
+  },
+  {
+    "row_id": "S029",
+    "approach": "B",
+    "question_id": "Q06",
+    "run": 1
+  },
+  {
+    "row_id": "S030",
+    "approach": "C",
+    "question_id": "Q11",
+    "run": 1
+  },
+  {
+    "row_id": "S031",
+    "approach": "C",
+    "question_id": "Q13",
+    "run": 1
+  },
+  {
+    "row_id": "S032",
+    "approach": "A",
+    "question_id": "Q15",
+    "run": 1
+  },
+  {
+    "row_id": "S033",
+    "approach": "B",
+    "question_id": "Q29",
+    "run": 1
+  },
+  {
+    "row_id": "S034",
+    "approach": "C",
+    "question_id": "Q17",
+    "run": 1
+  },
+  {
+    "row_id": "S035",
+    "approach": "A",
+    "question_id": "Q06",
+    "run": 1
+  },
+  {
+    "row_id": "S036",
+    "approach": "B",
+    "question_id": "Q23",
+    "run": 1
+  },
+  {
+    "row_id": "S037",
+    "approach": "B",
+    "question_id": "Q01",
+    "run": 1
+  },
+  {
+    "row_id": "S038",
+    "approach": "C",
+    "question_id": "Q06",
+    "run": 1
+  },
+  {
+    "row_id": "S039",
+    "approach": "C",
+    "question_id": "Q16",
+    "run": 1
+  },
+  {
+    "row_id": "S040",
+    "approach": "B",
+    "question_id": "Q22",
+    "run": 1
+  },
+  {
+    "row_id": "S041",
+    "approach": "B",
+    "question_id": "Q08",
+    "run": 1
+  },
+  {
+    "row_id": "S042",
+    "approach": "B",
+    "question_id": "Q19",
+    "run": 1
+  },
+  {
+    "row_id": "S043",
+    "approach": "B",
+    "question_id": "Q21",
+    "run": 1
+  },
+  {
+    "row_id": "S044",
+    "approach": "A",
+    "question_id": "Q18",
+    "run": 1
+  },
+  {
+    "row_id": "S045",
+    "approach": "B",
+    "question_id": "Q25",
+    "run": 1
+  },
+  {
+    "row_id": "S046",
+    "approach": "C",
+    "question_id": "Q12",
+    "run": 1
+  },
+  {
+    "row_id": "S047",
+    "approach": "B",
+    "question_id": "Q18",
+    "run": 1
+  },
+  {
+    "row_id": "S048",
+    "approach": "A",
+    "question_id": "Q04",
+    "run": 1
+  },
+  {
+    "row_id": "S049",
+    "approach": "A",
+    "question_id": "Q13",
+    "run": 1
+  },
+  {
+    "row_id": "S050",
+    "approach": "B",
+    "question_id": "Q27",
+    "run": 1
+  },
+  {
+    "row_id": "S051",
+    "approach": "C",
+    "question_id": "Q09",
+    "run": 1
+  },
+  {
+    "row_id": "S052",
+    "approach": "B",
+    "question_id": "Q07",
+    "run": 1
+  },
+  {
+    "row_id": "S053",
+    "approach": "C",
+    "question_id": "Q18",
+    "run": 1
+  },
+  {
+    "row_id": "S054",
+    "approach": "A",
+    "question_id": "Q21",
+    "run": 1
+  },
+  {
+    "row_id": "S055",
+    "approach": "B",
+    "question_id": "Q26",
+    "run": 1
+  },
+  {
+    "row_id": "S056",
+    "approach": "A",
+    "question_id": "Q24",
+    "run": 1
+  },
+  {
+    "row_id": "S057",
+    "approach": "A",
+    "question_id": "Q14",
+    "run": 1
+  },
+  {
+    "row_id": "S058",
+    "approach": "C",
+    "question_id": "Q03",
+    "run": 1
+  },
+  {
+    "row_id": "S059",
+    "approach": "A",
+    "question_id": "Q12",
+    "run": 1
+  },
+  {
+    "row_id": "S060",
+    "approach": "A",
+    "question_id": "Q27",
+    "run": 1
+  },
+  {
+    "row_id": "S061",
+    "approach": "A",
+    "question_id": "Q01",
+    "run": 1
+  },
+  {
+    "row_id": "S062",
+    "approach": "C",
+    "question_id": "Q29",
+    "run": 1
+  },
+  {
+    "row_id": "S063",
+    "approach": "B",
+    "question_id": "Q24",
+    "run": 1
+  },
+  {
+    "row_id": "S064",
+    "approach": "A",
+    "question_id": "Q20",
+    "run": 1
+  },
+  {
+    "row_id": "S065",
+    "approach": "C",
+    "question_id": "Q20",
+    "run": 1
+  },
+  {
+    "row_id": "S066",
+    "approach": "C",
+    "question_id": "Q04",
+    "run": 1
+  },
+  {
+    "row_id": "S067",
+    "approach": "C",
+    "question_id": "Q24",
+    "run": 1
+  },
+  {
+    "row_id": "S068",
+    "approach": "A",
+    "question_id": "Q19",
+    "run": 1
+  },
+  {
+    "row_id": "S069",
+    "approach": "C",
+    "question_id": "Q08",
+    "run": 1
+  },
+  {
+    "row_id": "S070",
+    "approach": "C",
+    "question_id": "Q19",
+    "run": 1
+  },
+  {
+    "row_id": "S071",
+    "approach": "C",
+    "question_id": "Q23",
+    "run": 1
+  },
+  {
+    "row_id": "S072",
+    "approach": "B",
+    "question_id": "Q11",
+    "run": 1
+  },
+  {
+    "row_id": "S073",
+    "approach": "B",
+    "question_id": "Q02",
+    "run": 1
+  },
+  {
+    "row_id": "S074",
+    "approach": "C",
+    "question_id": "Q05",
+    "run": 1
+  },
+  {
+    "row_id": "S075",
+    "approach": "C",
+    "question_id": "Q07",
+    "run": 1
+  },
+  {
+    "row_id": "S076",
+    "approach": "B",
+    "question_id": "Q17",
+    "run": 1
+  },
+  {
+    "row_id": "S077",
+    "approach": "C",
+    "question_id": "Q25",
+    "run": 1
+  },
+  {
+    "row_id": "S078",
+    "approach": "C",
+    "question_id": "Q27",
+    "run": 1
+  },
+  {
+    "row_id": "S079",
+    "approach": "A",
+    "question_id": "Q16",
+    "run": 1
+  },
+  {
+    "row_id": "S080",
+    "approach": "A",
+    "question_id": "Q17",
+    "run": 1
+  },
+  {
+    "row_id": "S081",
+    "approach": "A",
+    "question_id": "Q25",
+    "run": 1
+  },
+  {
+    "row_id": "S082",
+    "approach": "B",
+    "question_id": "Q10",
+    "run": 1
+  },
+  {
+    "row_id": "S083",
+    "approach": "C",
+    "question_id": "Q15",
+    "run": 1
+  },
+  {
+    "row_id": "S084",
+    "approach": "A",
+    "question_id": "Q08",
+    "run": 1
+  },
+  {
+    "row_id": "S085",
+    "approach": "B",
+    "question_id": "Q04",
+    "run": 1
+  },
+  {
+    "row_id": "S086",
+    "approach": "B",
+    "question_id": "Q28",
+    "run": 1
+  },
+  {
+    "row_id": "S087",
+    "approach": "A",
+    "question_id": "Q02",
+    "run": 1
+  },
+  {
+    "row_id": "S088",
+    "approach": "C",
+    "question_id": "Q26",
+    "run": 1
+  },
+  {
+    "row_id": "S089",
+    "approach": "C",
+    "question_id": "Q30",
+    "run": 1
+  },
+  {
+    "row_id": "S090",
+    "approach": "B",
+    "question_id": "Q05",
+    "run": 1
+  }
+]

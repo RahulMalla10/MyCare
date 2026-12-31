@@ -1,0 +1,6 @@
+[
+  {"id":"P01","type":"habits","label":"daily habits","value":"Runs a small tea shop and is on her feet most of the day; she drinks six to eight cups of sweet milk tea daily; she does not smoke or drink alcohol.","source_type":"PATIENT_ENTERED","entered_at":"2026-12-28"},
+  {"id":"P02","type":"medicine","label":"metformin patient list","value":"Metformin 500 mg twice daily","source_type":"PATIENT_ENTERED","entered_at":"2026-12-28"},
+  {"id":"P03","type":"medicine","label":"losartan patient list","value":"Losartan 50 mg once daily","source_type":"PATIENT_ENTERED","entered_at":"2026-12-28"},
+  {"id":"P04","type":"medicine","label":"atorvastatin patient list","value":"Atorvastatin 10 mg at night","source_type":"PATIENT_ENTERED","entered_at":"2026-12-28"}
+]
