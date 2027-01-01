@@ -1,9 +1,22 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { api } from './shared/api'
-import type { Habits, PatientProfile } from './shared/api'
+import type { Habits, PatientProfile, PatientRecords } from './shared/api'
 import App from './App'
+
+const emptyPatientRecords: PatientRecords = {
+  profile: null,
+  document_count: 0,
+  facts: [],
+  history_entries: [],
+  patient_medicines: [],
+  doctor_visits: [],
+}
+
+beforeEach(() => {
+  vi.spyOn(api, 'patientRecords').mockResolvedValue(emptyPatientRecords)
+})
 
 afterEach(() => {
   cleanup()
@@ -92,6 +105,28 @@ describe('authenticated navigation', () => {
 
     await waitFor(() => expect(deactivate).toHaveBeenCalledOnce())
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
+  })
+
+  it('navigates to the dedicated medicines page', async () => {
+    vi.spyOn(api, 'me').mockResolvedValue({
+      user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
+    })
+    vi.spyOn(api, 'listMedicines').mockResolvedValue({
+      medicines: [],
+      unreviewed_mentions: [],
+      patient_medicines: [],
+      comparison: { missing: [], extra: [], different: [] },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'My medicines' }))
+    expect(await screen.findByRole('heading', { name: 'My medicines' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Documented medicines' })).toBeTruthy()
   })
 
   it('confirms before signing out', async () => {

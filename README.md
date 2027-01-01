@@ -128,9 +128,11 @@ Open:
 
 ## Current milestone
 
+Milestone 5 Part E's patient dashboard, health timeline, laboratory results, recorded measurement trends, appointment information, and printable visit sheet are implemented and awaiting review. The records view only includes reviewed document facts and patient-entered records, with source links and date provenance. It does not infer missing dates, calculate clinical advice, or treat old medicine records as a current regimen.
+
 Milestone 6's offline assistant is implemented and awaiting review. It provides patient-scoped conversations, urgent-symptom notices, reviewed medicine-record summaries, source links, citation/value/date checks, and safe handling when the local model or verification is unavailable.
 
-Earlier milestones provide account access, local document ingestion and upload, page-level extraction, patient-entered history, visits, reported medicines, and lifestyle information. The local model must be installed and configured separately; the application does not download a model.
+Earlier milestones provide account access, local document ingestion and upload, page-level extraction, patient-entered history, visits, reported medicines, and lifestyle information. My Medicines derives dated instructions and statuses from reviewed document facts, retains source-linked history, flags differences from patient reports, and offers an informational strip comparison that does not verify safety or recommend medicine changes. Possible medicine text in newly uploaded prescriptions appears in a separate unreviewed section and never changes documented statuses. The local model must be installed and configured separately; the application does not download a model.
 
 To import the supplied demo PDFs into an existing account:
 

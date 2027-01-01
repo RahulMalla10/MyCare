@@ -5,8 +5,7 @@ from app.assistant.retrieval import Evidence
 
 
 _LAB_QUESTION = re.compile(
-    r"\b(?:lab(?:oratory)?|blood test|blood tests|test report|test results|"
-    r"(?:this|my|the)\s+(?:lab(?:oratory)?\s+)?report)\b",
+    r"\b(?:lab(?:oratory)?|blood test|blood tests|test report|test results)\b",
     re.IGNORECASE,
 )
 _LAB_SUMMARY_REQUEST = re.compile(
@@ -50,17 +49,21 @@ def lab_report_answer(
             continue
         for match in matches:
             name = re.sub(r"\s+", " ", match.group("name")).strip()
-            if name and name not in high and name not in low:
+            if re.search(r"\s\d[\d,.]*(?:/\d[\d,.]*)?$", name):
+                continue
+            if not name:
+                continue
+            if name not in high and name not in low:
                 if match.group("flag").upper() == "H":
                     high.append(name)
                 else:
                     low.append(name)
-        used_sources[item.citation_id] = item
+            used_sources[item.citation_id] = item
 
     if not used_sources:
         return (
             "The lab report has been uploaded, but the extracted text does not clearly "
-            f"mark any result as above or below range [{lab_sources[0].citation_id}].",
+            f"identify a clearly flagged current result [{lab_sources[0].citation_id}].",
             lab_sources,
         )
 

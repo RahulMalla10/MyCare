@@ -2,18 +2,24 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthPage } from './features/auth/AuthPage'
 import { AssistantPage } from './features/assistant/AssistantPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { DocumentsPage } from './features/documents/DocumentsPage'
 import { MyHistoryPage } from './features/history/MyHistoryPage'
+import { MedicinesPage } from './features/medicines/MedicinesPage'
+import { HealthTimelinePage } from './features/timeline/HealthTimelinePage'
+import { PatientVisitSheetPage } from './features/visit/PatientVisitSheetPage'
 import { api } from './shared/api'
 import { ConfirmationProvider } from './shared/ConfirmationDialog'
 import { useConfirmation } from './shared/useConfirmation'
 import type { AuthUser, PatientProfile } from './shared/api'
 import './App.css'
 
+type Section = 'home' | 'documents' | 'history' | 'medicines' | 'assistant' | 'timeline' | 'visit'
+
 function AppContent() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checking, setChecking] = useState(true)
-  const [section, setSection] = useState<'home' | 'documents' | 'history' | 'assistant'>('home')
+  const [section, setSection] = useState<Section>('home')
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [profile, setProfile] = useState<PatientProfile | null>(null)
@@ -39,7 +45,7 @@ function AppContent() {
     })
   }
 
-  async function changeSection(nextSection: 'home' | 'documents' | 'history' | 'assistant') {
+  async function changeSection(nextSection: Section) {
     if (nextSection === section || !(await confirmLeave())) return
     setHasUnsavedChanges(false)
     setSection(nextSection)
@@ -159,6 +165,13 @@ function AppContent() {
                     </button>
                     <button
                       type="button"
+                      aria-current={section === 'medicines' ? 'page' : undefined}
+                      onClick={() => changeSection('medicines')}
+                    >
+                      My medicines
+                    </button>
+                    <button
+                      type="button"
                       aria-current={section === 'assistant' ? 'page' : undefined}
                       onClick={() => changeSection('assistant')}
                     >
@@ -193,51 +206,33 @@ function AppContent() {
                   ? 'Document library'
                   : section === 'history'
                   ? 'My history'
-                  : 'Ask MyCare'
+                  : section === 'medicines'
+                  ? 'My medicines'
+                  : section === 'assistant'
+                  ? 'Ask MyCare'
+                  : section === 'timeline'
+                  ? 'Health timeline'
+                  : 'Visit sheet'
               }>
                 {section === 'home'
-                  ? <HomePage onNavigate={changeSection} />
+                  ? <DashboardPage onNavigate={changeSection} />
                   : section === 'documents'
                   ? <DocumentsPage />
                   : section === 'history'
                   ? <MyHistoryPage onDirtyChange={setHasUnsavedChanges} />
-                  : <AssistantPage />}
+                  : section === 'medicines'
+                  ? <MedicinesPage />
+                  : section === 'assistant'
+                  ? <AssistantPage />
+                  : section === 'timeline'
+                  ? <HealthTimelinePage onNavigate={changeSection} />
+                  : <PatientVisitSheetPage onNavigate={changeSection} />}
               </section>
             </main>
           ) : <Navigate to="/login" replace />
         }
       />
     </Routes>
-  )
-}
-
-function HomePage({ onNavigate }: { onNavigate: (section: 'documents' | 'history' | 'assistant') => void }) {
-  return (
-    <div className="home-page">
-      <p className="eyebrow">Welcome to MyCare</p>
-      <h1>Your health, in one place.</h1>
-      <p className="home-intro">Keep your documents and personal health records organized and easy to find.</p>
-      <div className="home-cards">
-        <button type="button" className="home-card" onClick={() => onNavigate('documents')}>
-          <span className="home-card-icon" aria-hidden="true">01</span>
-          <strong>My documents</strong>
-          <span>Upload and review your medical files.</span>
-          <span className="home-card-link">Open documents →</span>
-        </button>
-        <button type="button" className="home-card" onClick={() => onNavigate('history')}>
-          <span className="home-card-icon" aria-hidden="true">02</span>
-          <strong>My history</strong>
-          <span>Manage your profile, visits, medicines, and lifestyle notes.</span>
-          <span className="home-card-link">Open history →</span>
-        </button>
-        <button type="button" className="home-card" onClick={() => onNavigate('assistant')}>
-          <span className="home-card-icon" aria-hidden="true">03</span>
-          <strong>Ask MyCare</strong>
-          <span>Ask questions about your records and see the sources.</span>
-          <span className="home-card-link">Ask a question →</span>
-        </button>
-      </div>
-    </div>
   )
 }
 

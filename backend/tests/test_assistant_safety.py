@@ -1,4 +1,5 @@
 from app.assistant.guard import verify_answer
+from app.assistant.lab_safety import lab_report_answer
 from app.assistant.retrieval import Evidence
 from app.assistant.urgent import URGENT_NOTICE, contains_urgent_symptom
 
@@ -59,6 +60,62 @@ def test_answer_guard_rejects_unsupported_values_unknown_sources_and_medicine_ad
     assert "number or unit" in (unsupported.reason or "")
     assert unknown.verified is False
     assert advice.verified is False
+
+
+def test_lab_summary_does_not_treat_a_previous_high_result_as_current():
+    source = Evidence(
+        citation_id="E001",
+        source_type="DOCUMENT_EXTRACTED",
+        document_id=1,
+        page_no=1,
+        patient_entry_type=None,
+        patient_entry_id=None,
+        label="Lab Report",
+        excerpt="",
+        text=(
+            "Laboratory report\n"
+            "Test Result Previous Unit Reference range\n"
+            "HbA1c 7.2 (H) 8.1 (H) % below 5.7\n"
+            "Total cholesterol 190 232 (H) mg/dL below 200\n"
+        ),
+    )
+
+    answer, used_sources = lab_report_answer(
+        "What does my lab report suggest?",
+        [source],
+    )
+
+    assert answer is not None
+    assert "HbA1c" in answer
+    assert "Total cholesterol 190" not in answer
+    assert used_sources == [source]
+
+
+def test_lab_summary_does_not_claim_a_previous_flag_is_a_current_result():
+    source = Evidence(
+        citation_id="E001",
+        source_type="DOCUMENT_EXTRACTED",
+        document_id=1,
+        page_no=1,
+        patient_entry_type=None,
+        patient_entry_id=None,
+        label="Lab Report",
+        excerpt="",
+        text=(
+            "Laboratory report\n"
+            "Test Result Previous Unit Reference range\n"
+            "Total cholesterol 190 232 (H) mg/dL below 200\n"
+        ),
+    )
+
+    answer, used_sources = lab_report_answer(
+        "What does my lab report suggest?",
+        [source],
+    )
+
+    assert "clearly flagged current result" in answer
+    assert "The ." not in answer
+    assert used_sources == [source]
 
 
 def test_urgent_symptom_detector_uses_fixed_notice_and_respects_negation():

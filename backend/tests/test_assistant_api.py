@@ -122,18 +122,6 @@ def test_lab_report_summary_is_verified_without_calling_model(test_context, monk
     assert "HDL cholesterol" in payload["content"]
     assert payload["sources"][0]["citation_id"] == "E001"
 
-    natural_question = client.post(
-        "/api/v1/assistant/messages",
-        headers=STATE_HEADERS,
-        json={"content": "What does this report suggest?"},
-    )
-
-    assert natural_question.status_code == 200
-    natural_payload = natural_question.json()["assistant_message"]
-    assert natural_payload["verification_status"] == "verified"
-    assert "HbA1c" in natural_payload["content"]
-    assert "[E001]" in natural_payload["content"]
-
 
 def test_greeting_and_out_of_context_answers_do_not_call_model(test_context, monkeypatch):
     from app.assistant import routes

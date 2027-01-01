@@ -10,13 +10,17 @@ from app.core.errors import ApiError
 from app.core.security import validate_request_origin
 from app.documents.routes import router as documents_router
 from app.history.routes import router as history_router
+from app.medicines.routes import router as medicines_router
+from app.records.routes import router as records_router
 
 settings = get_settings()
 app = FastAPI(title="MyCare")
 app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(history_router)
+app.include_router(medicines_router)
 app.include_router(assistant_router)
+app.include_router(records_router)
 
 
 @app.middleware("http")

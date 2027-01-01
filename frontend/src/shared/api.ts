@@ -94,6 +94,82 @@ export type PatientMedicine = {
 
 export type PatientMedicineInput = Pick<PatientMedicine, 'name' | 'strength' | 'frequency' | 'still_taking'>
 
+export type MedicineStatus = 'current' | 'historical' | 'discontinued' | 'uncertain'
+
+export type MedicineSource = {
+  fact_id: string
+  document_id: number
+  document_title: string
+  document_date: string | null
+  page_no: number
+}
+
+export type MedicineRecord = {
+  fact_id: string
+  label: string
+  value: string
+  unit: string
+  event_date: string | null
+  action: string
+  snippet: string
+  statement_type: string
+  source: MedicineSource
+}
+
+export type DocumentMedicine = {
+  name: string
+  status: MedicineStatus
+  needs_confirmation: boolean
+  latest_instruction: MedicineRecord | null
+  status_evidence: MedicineRecord | null
+  instruction_history: MedicineRecord[]
+  patient_reports: MedicineRecord[]
+  course_end_date: string | null
+}
+
+export type MedicineDifference = {
+  name: string
+  patient_strength: string | null
+  patient_frequency: string | null
+  patient_still_taking: boolean
+  documented_strength: string | null
+  documented_frequency: string | null
+  documented_status: MedicineStatus | null
+}
+
+export type UnreviewedMedicineMention = {
+  name: string
+  excerpt: string
+  source: {
+    document_id: number
+    document_title: string
+    document_date: string | null
+    page_no: number
+  }
+}
+
+export type MedicineListResponse = {
+  medicines: DocumentMedicine[]
+  unreviewed_mentions: UnreviewedMedicineMention[]
+  patient_medicines: PatientMedicine[]
+  comparison: {
+    missing: string[]
+    extra: string[]
+    different: MedicineDifference[]
+  }
+}
+
+export type StripCheckInput = {
+  name: string
+  strength: string | null
+}
+
+export type StripCheckResult = {
+  verdict: 'not_found' | 'stopped' | 'course_finished' | 'current' | 'current_check' | 'old_strength' | 'strength_unknown'
+  message: string
+  medicine: DocumentMedicine | null
+}
+
 export type Habits = {
   id: number
   activity: string | null
@@ -125,6 +201,36 @@ export type DoctorVisitInput = Pick<
   DoctorVisit,
   'institution_name' | 'doctor_name' | 'visit_date' | 'follow_up_needed' | 'follow_up_date' | 'follow_up_notes'
 >
+
+export type PatientRecordFactSource = {
+  document_id: number
+  document_title: string
+  document_date: string | null
+  page_no: number
+}
+
+export type PatientRecordFact = {
+  fact_id: string
+  category: string
+  label: string
+  value: string
+  unit: string
+  event_date: string | null
+  snippet: string
+  statement_type: string
+  source_type: string
+  review_status: string
+  source: PatientRecordFactSource
+}
+
+export type PatientRecords = {
+  profile: PatientProfile | null
+  document_count: number
+  facts: PatientRecordFact[]
+  history_entries: HistoryEntry[]
+  patient_medicines: PatientMedicine[]
+  doctor_visits: DoctorVisit[]
+}
 
 export type AssistantSession = {
   id: number
@@ -294,6 +400,13 @@ export const api = {
     }),
   deletePatientMedicine: (id: number, version: number) =>
     request<{ status: string }>(`/api/v1/my-medicines/${id}?version=${version}`, { method: 'DELETE' }),
+  listMedicines: () => request<MedicineListResponse>('/api/v1/medicines'),
+  checkMedicine: (check: StripCheckInput) =>
+    request<StripCheckResult>('/api/v1/medicines/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(check),
+    }),
   getHabits: () => request<Habits>('/api/v1/habits'),
   updateHabits: (update: HabitsUpdate) =>
     request<Habits>('/api/v1/habits', {
@@ -302,6 +415,7 @@ export const api = {
       body: JSON.stringify(update),
     }),
   listDoctorVisits: () => request<DoctorVisit[]>('/api/v1/doctor-visits'),
+  patientRecords: () => request<PatientRecords>('/api/v1/patient-records'),
   createDoctorVisit: (visit: DoctorVisitInput) =>
     request<DoctorVisit>('/api/v1/doctor-visits', {
       method: 'POST',
