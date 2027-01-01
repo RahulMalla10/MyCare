@@ -1,8 +1,13 @@
+from datetime import timedelta
+
 import pytest
 from argon2 import PasswordHasher
 from sqlalchemy import select
 
+from app.auth import service as auth_service
 from app.auth.models import Session as SessionModel, User
+from app.auth.service import utc_now
+from app.core.config import Settings, get_settings
 
 
 STATE_HEADERS = {"X-MyCare-Request": "1", "Origin": "http://testserver"}
@@ -47,39 +52,127 @@ def test_registration_login_logout_and_session_revoke(test_context):
 def test_duplicate_and_closed_registration(test_context):
     client, _ = test_context
     assert register(client).status_code == 200
-    assert register(client).status_code == 409
-    assert register(client, email="second@example.com").status_code == 403
+    duplicate = register(client)
+    closed = register(client, email="second@example.com")
+    assert duplicate.status_code == closed.status_code == 400
+    assert duplicate.json() == closed.json()
+
+
+def test_multiple_accounts_are_allowed_by_default(test_context):
+    client, _ = test_context
+    settings = client.app.dependency_overrides[get_settings]()
+    settings.allow_multiple_accounts = Settings(_env_file=None).allow_multiple_accounts
+
+    first = register(client, email="first@example.com")
+    second = register(client, email="second@example.com")
+
+    assert settings.allow_multiple_accounts is True
+    assert first.status_code == second.status_code == 200
 
 
 def test_password_validation_and_confirmation(test_context):
     client, _ = test_context
-    assert register(client, password="short").status_code == 422
-    assert register(client, password="A-valid-pass1!",).status_code == 200
+    too_short = register(client, password="Ab3!xyZ")
+    assert too_short.status_code == 422
+    assert "Ab3!xyZ" not in too_short.text
+    assert register(client, email="eight@example.com", password="A2!bcdef").status_code == 200
 
 
 def test_wrong_login_is_generic_and_throttled(test_context):
-    client, _ = test_context
+    client, db = test_context
     assert register(client).status_code == 200
-    for attempt in range(5):
+    invalid_credentials = {"detail": "Invalid credentials."}
+    for attempt in range(6):
         response = client.post(
             "/api/v1/auth/login",
             headers=STATE_HEADERS,
             json={"email": "maya@example.com", "password": f"wrong-password-{attempt}!"},
         )
         assert response.status_code == 401
-        assert response.json()["detail"] == "Email or password is incorrect."
+        assert response.json() == invalid_credentials
 
-    sixth = client.post(
+    locked_account = client.post(
         "/api/v1/auth/login",
         headers=STATE_HEADERS,
-        json={"email": "maya@example.com", "password": "another-wrong-password!"},
+        json={"email": "maya@example.com", "password": "A-valid-pass1!"},
     )
-    assert sixth.status_code == 429
+    assert locked_account.status_code == 401
+    assert locked_account.json() == invalid_credentials
+
+    unknown_email = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "nobody@example.com", "password": "wrong-password"},
+    )
+    assert unknown_email.status_code == 401
+    assert unknown_email.json() == invalid_credentials
+
+    malformed_login = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "not-an-email", "password": "do-not-echo-this"},
+    )
+    assert malformed_login.status_code == 401
+    assert malformed_login.json() == invalid_credentials
+    assert "do-not-echo-this" not in malformed_login.text
+
+    user = db.scalar(select(User).where(User.email == "maya@example.com"))
+    assert user is not None
+    user.locked_until = utc_now() - timedelta(seconds=1)
+    db.commit()
+    recovered = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "maya@example.com", "password": "A-valid-pass1!"},
+    )
+    assert recovered.status_code == 200
+
+
+def test_unknown_login_uses_dummy_password_hash(test_context, monkeypatch):
+    client, _ = test_context
+    password_hashes = []
+
+    def verify(password: str, password_hash: str) -> bool:
+        password_hashes.append(password_hash)
+        return False
+
+    monkeypatch.setattr(auth_service, "verify_password", verify)
+    response = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "nobody@example.com", "password": "wrong-password"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid credentials."}
+    assert password_hashes == [auth_service.DUMMY_PASSWORD_HASH]
 
 
 def test_private_routes_require_session(test_context):
     client, _ = test_context
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_account_deactivation_revokes_sessions_and_retains_records(test_context):
+    client, db = test_context
+    assert register(client).status_code == 200
+    client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "maya@example.com", "password": "A-valid-pass1!"},
+    )
+    from app.documents.models import PatientProfile
+
+    profile = client.get("/api/v1/profile").json()
+    result = client.delete("/api/v1/auth/account", headers=STATE_HEADERS)
+    assert result.status_code == 200
+    assert result.json() == {"status": "deactivated"}
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+    user = db.scalar(select(User).where(User.email == "maya@example.com"))
+    assert user is not None and user.is_active is False
+    assert db.get(PatientProfile, profile["id"]) is not None
+    assert db.scalar(select(SessionModel).where(SessionModel.user_id == user.id, SessionModel.revoked_at.is_(None))) is None
 
 
 def test_state_change_requires_csrf_header(test_context):

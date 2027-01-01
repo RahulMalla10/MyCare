@@ -11,6 +11,7 @@ The supplied PDF documents are fictional demo data. Maya is a demo patient; the 
 - SQLite and SQLAlchemy/Alembic
 - Argon2id authentication
 - Local server-side sessions
+- Local llama.cpp assistant with source citations
 
 ## Prerequisites
 
@@ -18,6 +19,7 @@ The supplied PDF documents are fictional demo data. Maya is a demo patient; the 
 - Python 3.12
 - Node.js 24 and npm (needed by the current frontend test environment)
 - Tesseract OCR with English language data
+- llama.cpp and a compatible local GGUF model to use Ask MyCare
 
 ## Installation
 
@@ -50,10 +52,13 @@ Create a local environment file:
 ```bash
 cat > .env <<'EOF'
 DATABASE_URL=sqlite:///./data/mycare.db
-ALLOW_MULTIPLE_ACCOUNTS=false
-ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000
-ALLOWED_HOSTS=127.0.0.1,localhost
+ALLOW_MULTIPLE_ACCOUNTS=true
+ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000,http://testserver
+ALLOWED_HOSTS=127.0.0.1,localhost,testserver
 COOKIE_SECURE=false
+ASSISTANT_URL=http://127.0.0.1:8081
+ASSISTANT_CONTEXT_SIZE=8192
+ASSISTANT_MAX_OUTPUT_TOKENS=350
 EOF
 
 mkdir -p data
@@ -63,7 +68,7 @@ Never commit `.env`, database files, private planning files or model files.
 
 ## Database
 
-Create or update the local database:
+Create or update the local database before starting the backend. The app uses Alembic migrations and does not create or change the schema on startup:
 
 ```bash
 cd backend
@@ -71,12 +76,40 @@ cd backend
 cd ..
 ```
 
+To reset local development data, stop the backend and run:
+
+```bash
+cd backend
+.venv/bin/python -m scripts.reset_db
+cd ..
+```
+
+The script requires typing `RESET` before it deletes the local SQLite database and stored documents under `data/documents/`. It then recreates the database from the migrations. Seed PDFs, `.env`, source files, and local model files are preserved.
+
 ## Run
+
+To enable Ask MyCare, generate a local-only key if `.env` has no non-empty `ASSISTANT_API_KEY`:
+
+```bash
+grep -q '^ASSISTANT_API_KEY=.' .env || printf '\nASSISTANT_API_KEY=%s\n' "$(openssl rand -hex 32)" >> .env
+```
+
+Start the local model server with that same key. Keep the model and key out of Git:
+
+```bash
+set -a
+source .env
+set +a
+llama-server --model models/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8081 --ctx-size 8192 --reasoning off --api-key "$ASSISTANT_API_KEY"
+```
+
+Run that command in its own terminal. The server context must match `.env`.
 
 Start the backend:
 
 ```bash
 cd backend
+.venv/bin/python -m alembic upgrade head
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -95,21 +128,9 @@ Open:
 
 ## Current milestone
 
-Milestone 4 authentication is implemented and awaiting review. Milestone 5 Parts A and B are implemented and awaiting review:
+Milestone 6's offline assistant is implemented and awaiting review. It provides patient-scoped conversations, urgent-symptom notices, reviewed medicine-record summaries, source links, citation/value/date checks, and safe handling when the local model or verification is unavailable.
 
-- Register and sign in
-- Secure password storage
-- Session cookies
-- Logout and session revocation
-- Login throttling
-- Protected account endpoint
-- Idempotent local import of the supplied demo PDFs
-- Page-level text extraction and reviewed-fact source checks
-- Local Tesseract OCR support in the document extraction service for scanned PDFs and JPEG/PNG images
-- A private document library with multi-file PDF, JPEG/JPG, and PNG uploads
-- Original document previews, page-level extracted text, and reviewed facts with source IDs and page references
-
-My History, My Medicines, and the rest of the patient portal are still in progress. AI chat remains a later milestone. Summaries are shown only from reviewed facts; the app does not invent a summary for other uploads.
+Earlier milestones provide account access, local document ingestion and upload, page-level extraction, patient-entered history, visits, reported medicines, and lifestyle information. The local model must be installed and configured separately; the application does not download a model.
 
 To import the supplied demo PDFs into an existing account:
 

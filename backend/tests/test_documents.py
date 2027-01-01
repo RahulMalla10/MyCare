@@ -196,7 +196,6 @@ def test_demo_loader_is_repeatable(document_context, monkeypatch, capsys):
     import app.core.db as database
 
     monkeypatch.setattr(database, "SessionLocal", session_factory)
-    monkeypatch.setattr(database, "init_db", lambda: None)
 
     assert load_demo_documents("demo@example.com", settings) == 0
     first_output = capsys.readouterr().out

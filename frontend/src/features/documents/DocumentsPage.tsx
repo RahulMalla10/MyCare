@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { api } from '../../shared/api'
+import { useConfirmation } from '../../shared/useConfirmation'
 import type { DocumentDetail, DocumentFact, DocumentListItem } from '../../shared/api'
+import { uploadDocumentsWithConfirmation } from '../../shared/uploadDocuments'
+import type { DocumentUploadResult } from '../../shared/uploadDocuments'
 import './DocumentsPage.css'
-
-type UploadResult = {
-  filename: string
-  message: string
-  success: boolean
-}
 
 function formatDate(value: string | null): string {
   if (!value) return 'Date not recorded'
@@ -29,6 +26,7 @@ function factIsReviewed(fact: DocumentFact): boolean {
 }
 
 export function DocumentsPage() {
+  const confirm = useConfirmation()
   const [documents, setDocuments] = useState<DocumentListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -38,7 +36,11 @@ export function DocumentsPage() {
   const [detailError, setDetailError] = useState('')
   const [detailRetry, setDetailRetry] = useState(0)
   const [uploading, setUploading] = useState(false)
-  const [uploadResults, setUploadResults] = useState<UploadResult[]>([])
+  const [uploadResults, setUploadResults] = useState<DocumentUploadResult[]>([])
+  const [deletedNotice, setDeletedNotice] = useState('')
+  const [editingLibrary, setEditingLibrary] = useState(false)
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<number>>(new Set())
+  const [deletingSelected, setDeletingSelected] = useState(false)
 
   async function loadDocuments(showLoading = false) {
     if (showLoading) {
@@ -101,25 +103,9 @@ export function DocumentsPage() {
   async function uploadFiles(files: File[]) {
     setUploading(true)
     setUploadResults([])
-    const results: UploadResult[] = []
+    setDeletedNotice('')
     try {
-      for (const file of files) {
-        try {
-          const uploaded = await api.uploadDocument(file)
-          results.push({
-            filename: file.name,
-            message: uploaded.already_present ? 'Already in your library.' : 'Uploaded.',
-            success: true,
-          })
-        } catch (error) {
-          results.push({
-            filename: file.name,
-            message: error instanceof Error ? error.message : 'This file could not be uploaded.',
-            success: false,
-          })
-        }
-        setUploadResults([...results])
-      }
+      await uploadDocumentsWithConfirmation(files, confirm, setUploadResults)
     } finally {
       setUploading(false)
       await loadDocuments(true)
@@ -127,6 +113,7 @@ export function DocumentsPage() {
   }
 
   function openDocument(id: number) {
+    setDeletedNotice('')
     setDetail(null)
     setDetailError('')
     setDetailLoading(true)
@@ -139,10 +126,71 @@ export function DocumentsPage() {
     setDetailRetry((retry) => retry + 1)
   }
 
-  function handleFilesSelected(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFilesSelected(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? [])
     event.currentTarget.value = ''
-    if (files.length > 0) void uploadFiles(files)
+    if (files.length > 0 && await confirm({
+      title: 'Upload documents?',
+      message: `Add ${files.length === 1 ? 'this document' : `these ${files.length} documents`} to your library?`,
+      confirmLabel: 'Upload',
+    })) {
+      void uploadFiles(files)
+    }
+  }
+
+  function toggleLibraryEditing() {
+    setEditingLibrary((editing) => !editing)
+    setSelectedDocumentIds(new Set())
+    setListError('')
+  }
+
+  function toggleDocumentSelection(documentId: number) {
+    setSelectedDocumentIds((current) => {
+      const updated = new Set(current)
+      if (updated.has(documentId)) updated.delete(documentId)
+      else updated.add(documentId)
+      return updated
+    })
+  }
+
+  function toggleSelectAllDocuments() {
+    setSelectedDocumentIds((current) => current.size === documents.length
+      ? new Set()
+      : new Set(documents.map((document) => document.id)))
+  }
+
+  async function deleteSelectedDocuments() {
+    const documentIds = Array.from(selectedDocumentIds)
+    if (documentIds.length === 0 || deletingSelected) return
+    const count = documentIds.length
+    if (!(await confirm({
+      title: `Delete ${count} ${count === 1 ? 'document' : 'documents'}?`,
+      message: 'This removes the selected documents, uploaded files, and extracted records.',
+      confirmLabel: 'Continue',
+      tone: 'danger',
+    }))) return
+    if (!(await confirm({
+      title: 'Confirm permanent deletion',
+      message: `Permanently delete ${count} ${count === 1 ? 'document' : 'documents'} and their uploaded data?`,
+      confirmLabel: `Delete ${count} ${count === 1 ? 'document' : 'documents'}`,
+      tone: 'danger',
+    }))) return
+
+    setDeletingSelected(true)
+    setListError('')
+    try {
+      const result = await api.deleteDocuments(documentIds)
+      setDocuments((current) => current.filter((document) => !selectedDocumentIds.has(document.id)))
+      setSelectedDocumentIds(new Set())
+      setEditingLibrary(false)
+      setDeletedNotice(
+        `${result.deleted_count} ${result.deleted_count === 1 ? 'document' : 'documents'}, uploaded files, and extracted records were deleted.`,
+      )
+    } catch (error) {
+      setListError(error instanceof Error ? error.message : 'The selected documents could not be deleted.')
+    } finally {
+      setDeletingSelected(false)
+    }
   }
 
   const reviewedFacts = detail?.facts.filter(factIsReviewed) ?? []
@@ -150,7 +198,10 @@ export function DocumentsPage() {
   if (selectedId !== null) {
     return (
       <div className="documents-page">
-        <button type="button" className="documents-back" onClick={() => setSelectedId(null)}>
+        <button type="button" className="documents-back" onClick={() => {
+          setSelectedId(null)
+          void loadDocuments()
+        }}>
           Back to documents
         </button>
         {detailLoading && <p className="documents-status" role="status">Loading document…</p>}
@@ -162,7 +213,24 @@ export function DocumentsPage() {
             </button>
           </div>
         )}
-        {detail && <DocumentReader document={detail} reviewedFacts={reviewedFacts} />}
+        {detail && (
+          <DocumentReader
+            document={detail}
+            reviewedFacts={reviewedFacts}
+            onUpdated={(updated) => {
+              setDetail((current) => current ? { ...current, ...updated } : current)
+              setDocuments((current) => current.map((item) => item.id === updated.id ? updated : item))
+            }}
+            onDeleted={(deletedId) => {
+              setSelectedId(null)
+              setDetail(null)
+              setDocuments((current) => current.filter((item) => item.id !== deletedId))
+              setUploadResults([])
+              setDeletedNotice('The document, uploaded file, and extracted records were deleted.')
+              void loadDocuments(true)
+            }}
+          />
+        )}
         {!detailLoading && !detailError && !detail && (
           <p className="documents-status" role="status">This document is not available.</p>
         )}
@@ -179,6 +247,7 @@ export function DocumentsPage() {
           <p className="documents-intro">Keep your medical documents together. Files are stored locally on this device.</p>
         </div>
       </header>
+      {deletedNotice && <p className="documents-deletion-success" role="status">{deletedNotice}</p>}
 
       <section className="documents-upload" aria-labelledby="upload-title">
         <div>
@@ -212,8 +281,38 @@ export function DocumentsPage() {
       <section className="documents-list-section" aria-labelledby="documents-list-title">
         <div className="documents-section-heading">
           <h2 id="documents-list-title">Your library</h2>
-          {!loading && <span>{documents.length} {documents.length === 1 ? 'document' : 'documents'}</span>}
+          {!loading && (
+            <div className="documents-library-actions">
+              <span>{documents.length} {documents.length === 1 ? 'document' : 'documents'}</span>
+              {documents.length > 0 && (
+                <button
+                  type="button"
+                  className="documents-library-edit-button"
+                  onClick={toggleLibraryEditing}
+                  disabled={deletingSelected}
+                >
+                  {editingLibrary ? 'Cancel' : 'Edit'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
+        {editingLibrary && documents.length > 0 && (
+          <div className="documents-bulk-actions">
+            <button type="button" className="documents-secondary-button" onClick={toggleSelectAllDocuments}>
+              {selectedDocumentIds.size === documents.length ? 'Deselect all' : 'Select all'}
+            </button>
+            <span>{selectedDocumentIds.size} selected</span>
+            <button
+              type="button"
+              className="document-delete-button"
+              disabled={selectedDocumentIds.size === 0 || deletingSelected}
+              onClick={() => void deleteSelectedDocuments()}
+            >
+              {deletingSelected ? 'Deleting…' : 'Delete selected'}
+            </button>
+          </div>
+        )}
         {loading && <p className="documents-status" role="status">Loading your documents…</p>}
         {listError && (
           <div className="documents-notice documents-error" role="alert">
@@ -233,27 +332,52 @@ export function DocumentsPage() {
           <ul className="documents-list">
             {documents.map((document) => (
               <li key={document.id}>
-                <button
-                  type="button"
-                  className="document-list-item"
-                  onClick={() => openDocument(document.id)}
-                  aria-label={`Open ${document.title}`}
-                >
-                  <span className="document-list-main">
-                    <strong>{document.title}</strong>
-                    <span>{document.original_filename}</span>
-                  </span>
-                  <span className="document-list-meta">
-                    <span>{document.category}</span>
-                    <span>{formatDate(document.document_date)}</span>
-                  </span>
-                  <span className={`extraction-badge extraction-${document.extraction_status}`}>
-                    {extractionLabel(document.extraction_status)}
-                  </span>
-                  <span className="document-fact-count">
-                    {document.reviewed_fact_count} reviewed {document.reviewed_fact_count === 1 ? 'fact' : 'facts'}
-                  </span>
-                </button>
+                {editingLibrary ? (
+                  <label className="document-list-item document-list-selectable">
+                    <input
+                      type="checkbox"
+                      checked={selectedDocumentIds.has(document.id)}
+                      onChange={() => toggleDocumentSelection(document.id)}
+                      aria-label={`Select ${document.title}`}
+                    />
+                    <span className="document-list-main">
+                      <strong>{document.title}</strong>
+                      <span>{document.original_filename}</span>
+                    </span>
+                    <span className="document-list-meta">
+                      <span>{document.category}</span>
+                      <span>{formatDate(document.document_date)}</span>
+                    </span>
+                    <span className={`extraction-badge extraction-${document.extraction_status}`}>
+                      {extractionLabel(document.extraction_status)}
+                    </span>
+                    <span className="document-fact-count">
+                      {document.reviewed_fact_count} reviewed {document.reviewed_fact_count === 1 ? 'fact' : 'facts'}
+                    </span>
+                  </label>
+                ) : (
+                  <button
+                    type="button"
+                    className="document-list-item"
+                    onClick={() => openDocument(document.id)}
+                    aria-label={`Open ${document.title}`}
+                  >
+                    <span className="document-list-main">
+                      <strong>{document.title}</strong>
+                      <span>{document.original_filename}</span>
+                    </span>
+                    <span className="document-list-meta">
+                      <span>{document.category}</span>
+                      <span>{formatDate(document.document_date)}</span>
+                    </span>
+                    <span className={`extraction-badge extraction-${document.extraction_status}`}>
+                      {extractionLabel(document.extraction_status)}
+                    </span>
+                    <span className="document-fact-count">
+                      {document.reviewed_fact_count} reviewed {document.reviewed_fact_count === 1 ? 'fact' : 'facts'}
+                    </span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -266,11 +390,69 @@ export function DocumentsPage() {
 type DocumentReaderProps = {
   document: DocumentDetail
   reviewedFacts: DocumentFact[]
+  onUpdated: (document: DocumentListItem) => void
+  onDeleted: (documentId: number) => void
 }
 
-function DocumentReader({ document, reviewedFacts }: DocumentReaderProps) {
+function DocumentReader({ document, reviewedFacts, onUpdated, onDeleted }: DocumentReaderProps) {
+  const confirm = useConfirmation()
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const [title, setTitle] = useState(document.title)
+  const [category, setCategory] = useState(document.category)
+  const [documentDate, setDocumentDate] = useState(document.document_date ?? '')
   const fileUrl = api.documentFileUrl(document.id)
   const isImage = document.mime_type === 'image/jpeg' || document.mime_type === 'image/png'
+
+  async function saveMetadata(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!(await confirm({
+      title: 'Save document details?',
+      message: 'Save your changes to this document?',
+      confirmLabel: 'Save',
+    }))) return
+    setSaving(true)
+    setError('')
+    try {
+      const updated = await api.updateDocument(document.id, {
+        title: title.trim(),
+        category: category.trim(),
+        document_date: documentDate || null,
+      })
+      onUpdated(updated)
+      setEditing(false)
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Document details could not be saved.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteDocument() {
+    if (!(await confirm({
+      title: 'Delete document?',
+      message: 'This removes the document, its uploaded file, and all extracted records.',
+      confirmLabel: 'Continue',
+      tone: 'danger',
+    }))) return
+    if (!(await confirm({
+      title: 'Confirm document deletion',
+      message: 'Permanently delete this document and its uploaded data?',
+      confirmLabel: 'Delete document',
+      tone: 'danger',
+    }))) return
+    setDeleting(true)
+    setError('')
+    try {
+      await api.deleteDocument(document.id)
+      onDeleted(document.id)
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'The document could not be deleted.')
+      setDeleting(false)
+    }
+  }
 
   return (
     <article className="document-reader">
@@ -278,7 +460,41 @@ function DocumentReader({ document, reviewedFacts }: DocumentReaderProps) {
         <p className="documents-eyebrow">Document details</p>
         <h1>{document.title}</h1>
         <p>{document.original_filename}</p>
+        <div className="document-actions">
+          <button type="button" className="documents-secondary-button documents-edit-button" onClick={() => {
+            setTitle(document.title)
+            setCategory(document.category)
+            setDocumentDate(document.document_date ?? '')
+            setEditing((current) => !current)
+            setError('')
+          }}>
+            {editing ? 'Cancel edit' : 'Edit details'}
+          </button>
+          <button type="button" className="document-delete-button" disabled={deleting} onClick={() => void deleteDocument()}>
+            {deleting ? 'Deleting…' : 'Delete document'}
+          </button>
+        </div>
       </header>
+      {error && <p className="documents-notice documents-error" role="alert">{error}</p>}
+      {editing && (
+        <form className="document-edit-form" onSubmit={(event) => void saveMetadata(event)}>
+          <label>
+            Title
+            <input required maxLength={200} value={title} onChange={(event) => setTitle(event.currentTarget.value)} />
+          </label>
+          <label>
+            Category
+            <input required maxLength={80} value={category} onChange={(event) => setCategory(event.currentTarget.value)} />
+          </label>
+          <label>
+            Document date
+            <input type="date" value={documentDate} onChange={(event) => setDocumentDate(event.currentTarget.value)} />
+          </label>
+          <button type="submit" className="documents-secondary-button" disabled={saving}>
+            {saving ? 'Saving…' : 'Save details'}
+          </button>
+        </form>
+      )}
 
       <dl className="document-metadata">
         <div><dt>Category</dt><dd>{document.category}</dd></div>

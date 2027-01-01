@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
 
 
 class ReviewedFact(BaseModel):
@@ -38,6 +38,35 @@ class DocumentListItem(BaseModel):
 
 class DocumentUploadResponse(DocumentListItem):
     already_present: bool
+
+
+class DocumentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=80)
+    document_date: date | None
+
+    @field_validator("title", "category")
+    @classmethod
+    def normalize_required_text(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("This field cannot be empty.")
+        return normalized
+
+
+class DocumentBulkDelete(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_ids: list[PositiveInt] = Field(min_length=1)
+
+    @field_validator("document_ids")
+    @classmethod
+    def require_unique_ids(cls, value: list[int]) -> list[int]:
+        if len(value) != len(set(value)):
+            raise ValueError("Document IDs must be unique.")
+        return value
 
 
 class DocumentPageResponse(BaseModel):

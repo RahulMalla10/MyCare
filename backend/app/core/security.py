@@ -11,6 +11,7 @@ from app.core.config import Settings
 
 
 password_hasher = PasswordHasher(type=Type.ID)
+DUMMY_PASSWORD_HASH = password_hasher.hash(secrets.token_urlsafe(32))
 
 COMMON_PASSWORDS = {
     "Password123!",
@@ -25,8 +26,8 @@ COMMON_PASSWORDS = {
 
 
 def validate_password(password: str) -> str | None:
-    if len(password) < 12:
-        return "Password must be at least 12 characters."
+    if len(password) < 8:
+        return "Password must be at least 8 characters."
     if len(password) > 128:
         return "Password must be 128 characters or fewer."
     if password in COMMON_PASSWORDS:

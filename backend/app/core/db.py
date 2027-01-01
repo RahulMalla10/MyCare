@@ -34,10 +34,3 @@ def get_db() -> Iterator[Session]:
         yield db
     finally:
         db.close()
-
-
-def init_db() -> None:
-    from app.auth import models as auth_models
-    from app.documents import models as document_models
-
-    Base.metadata.create_all(bind=engine)

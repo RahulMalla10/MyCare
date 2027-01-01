@@ -9,10 +9,12 @@ from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
 from app.core.config import Settings
+from app.core.errors import ApiError
 from app.documents.extraction import (
     FILE_EXTENSIONS,
     DocumentValidationError,
@@ -21,7 +23,7 @@ from app.documents.extraction import (
     validate_document,
 )
 from app.documents.models import Document, DocumentPage, Fact, PatientProfile
-from app.documents.schemas import ReviewedFact
+from app.documents.schemas import DocumentUpdate, ReviewedFact
 
 
 class ReviewedFactImportError(ValueError):
@@ -38,7 +40,13 @@ def ensure_patient_profile(db: Session, user: User) -> PatientProfile:
         return profile
     profile = PatientProfile(user_id=user.id, created_at=datetime.now(UTC).replace(tzinfo=None))
     db.add(profile)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        profile = get_patient_profile(db, user.id)
+        if profile is None:
+            raise
     return profile
 
 
@@ -110,6 +118,75 @@ def ingest_document(
     return document, True
 
 
+def replace_patient_document_file(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+    filename: str,
+    data: bytes,
+    settings: Settings,
+) -> Document:
+    document = get_patient_document(db, patient_id, document_id)
+    if document is None:
+        raise ApiError(404, "Document not found.")
+
+    mime_type = validate_document(data, filename, settings)
+    checksum = hashlib.sha256(data).hexdigest()
+    duplicate = db.scalar(
+        select(Document.id).where(
+            Document.patient_id == patient_id,
+            Document.sha256 == checksum,
+            Document.id != document_id,
+        )
+    )
+    if duplicate is not None:
+        raise ApiError(409, "Another document with the same contents is already in your library.")
+
+    original_filename = Path(filename.replace("\\", "/")).name
+    title, category, document_date = _document_metadata(original_filename)
+    stored_name = f"{uuid4().hex}{FILE_EXTENSIONS[mime_type]}"
+    settings.document_storage_dir.mkdir(parents=True, exist_ok=True)
+    storage_root = settings.document_storage_dir.resolve()
+    new_file = storage_root / stored_name
+    if not document.stored_name or Path(document.stored_name).name != document.stored_name:
+        raise ApiError(404, "Document file is unavailable.")
+    old_file = (storage_root / document.stored_name).resolve()
+    if old_file.parent != storage_root:
+        raise ApiError(404, "Document file is unavailable.")
+
+    with new_file.open("xb") as stored_file:
+        stored_file.write(data)
+
+    try:
+        extraction = extract_document(data, mime_type, settings)
+        document.pages.clear()
+        db.flush()
+        document.title = title
+        document.category = category
+        document.document_date = document_date
+        document.original_filename = original_filename[:255]
+        document.stored_name = stored_name
+        document.mime_type = mime_type
+        document.sha256 = checksum
+        document.extraction_status = extraction.status
+        document.extraction_error = extraction.error
+        document.page_count = len(extraction.pages)
+        for page_no, text in enumerate(extraction.pages, start=1):
+            document.pages.append(DocumentPage(page_no=page_no, text=text))
+        db.commit()
+        db.refresh(document)
+    except Exception:
+        db.rollback()
+        new_file.unlink(missing_ok=True)
+        raise
+
+    try:
+        old_file.unlink(missing_ok=True)
+    except OSError as error:
+        raise ApiError(500, "The document was replaced, but its previous file could not be removed.") from error
+    return document
+
+
 def list_patient_documents(db: Session, patient_id: int) -> list[tuple[Document, int]]:
     reviewed_fact_count = (
         select(func.count(Fact.id))
@@ -160,6 +237,94 @@ def get_patient_document(
             Document.patient_id == patient_id,
         )
     )
+
+
+def update_patient_document(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+    update: DocumentUpdate,
+) -> Document:
+    document = get_patient_document(db, patient_id, document_id)
+    if document is None:
+        raise ApiError(404, "Document not found.")
+
+    document.title = update.title
+    document.category = update.category
+    document.document_date = update.document_date
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+def delete_patient_document(
+    db: Session,
+    patient_id: int,
+    document_id: int,
+    settings: Settings,
+) -> None:
+    document = get_patient_document(db, patient_id, document_id)
+    if document is None:
+        raise ApiError(404, "Document not found.")
+
+    storage_root = settings.document_storage_dir.resolve()
+    if not document.stored_name or Path(document.stored_name).name != document.stored_name:
+        raise ApiError(404, "Document file is unavailable.")
+    file_path = (storage_root / document.stored_name).resolve()
+    if file_path.parent != storage_root:
+        raise ApiError(404, "Document file is unavailable.")
+
+    db.delete(document)
+    db.commit()
+    try:
+        file_path.unlink(missing_ok=True)
+    except OSError as error:
+        raise ApiError(500, "Document record was removed, but its stored file could not be deleted.") from error
+
+
+def delete_patient_documents(
+    db: Session,
+    patient_id: int,
+    document_ids: list[int],
+    settings: Settings,
+) -> int:
+    documents = list(
+        db.scalars(
+            select(Document).where(
+                Document.patient_id == patient_id,
+                Document.id.in_(document_ids),
+            )
+        )
+    )
+    if len(documents) != len(document_ids):
+        raise ApiError(404, "One or more documents were not found.")
+
+    storage_root = settings.document_storage_dir.resolve()
+    file_paths: list[Path] = []
+    for document in documents:
+        if not document.stored_name or Path(document.stored_name).name != document.stored_name:
+            raise ApiError(404, "A document file is unavailable.")
+        file_path = (storage_root / document.stored_name).resolve()
+        if file_path.parent != storage_root:
+            raise ApiError(404, "A document file is unavailable.")
+        file_paths.append(file_path)
+
+    for document in documents:
+        db.delete(document)
+    db.commit()
+
+    failed_deletions = False
+    for file_path in file_paths:
+        try:
+            file_path.unlink(missing_ok=True)
+        except OSError:
+            failed_deletions = True
+    if failed_deletions:
+        raise ApiError(
+            500,
+            "Document records were deleted, but one or more stored files could not be removed.",
+        )
+    return len(documents)
 
 
 def get_patient_document_detail(
@@ -278,9 +443,8 @@ def import_reviewed_facts(
 
 
 def load_demo_documents(email: str, settings: Settings) -> int:
-    from app.core.db import SessionLocal, init_db
+    from app.core.db import SessionLocal
 
-    init_db()
     db = SessionLocal()
     added_documents = 0
     skipped_documents = 0

@@ -14,10 +14,15 @@ class PatientProfile(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     full_name: Mapped[str | None] = mapped_column(String(160))
     birth_year: Mapped[int | None] = mapped_column(Integer)
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
+    emergency_contact: Mapped[str | None] = mapped_column(String(255))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="patient_profile")
     documents: Mapped[list["Document"]] = relationship(back_populates="patient_profile", cascade="all, delete-orphan")
+
+    __mapper_args__ = {"version_id_col": version}
 
 
 class Document(Base):

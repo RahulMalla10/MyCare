@@ -1,6 +1,7 @@
 export type AuthUser = {
   id: number
   email: string
+  created_at: string
 }
 
 export type AuthResponse = {
@@ -50,6 +51,139 @@ export type DocumentUploadResponse = DocumentListItem & {
   already_present: boolean
 }
 
+export type PatientProfile = {
+  id: number
+  full_name: string | null
+  birth_year: number | null
+  date_of_birth: string | null
+  emergency_contact: string | null
+  version: number
+  source_type: 'PATIENT_ENTERED'
+}
+
+export type ProfileUpdate = Pick<PatientProfile, 'full_name' | 'date_of_birth' | 'emergency_contact' | 'version'>
+
+export type HistoryKind = 'illness' | 'allergy' | 'family_history' | 'symptom'
+
+export type HistoryEntry = {
+  id: number
+  kind: HistoryKind
+  title: string
+  details: string | null
+  start_date: string | null
+  end_date: string | null
+  version: number
+  created_at: string
+  updated_at: string
+  source_type: 'PATIENT_ENTERED'
+}
+
+export type HistoryEntryInput = Pick<HistoryEntry, 'kind' | 'title' | 'details' | 'start_date' | 'end_date'>
+
+export type PatientMedicine = {
+  id: number
+  name: string
+  strength: string | null
+  frequency: string | null
+  still_taking: boolean
+  version: number
+  created_at: string
+  updated_at: string
+  source_type: 'PATIENT_ENTERED'
+}
+
+export type PatientMedicineInput = Pick<PatientMedicine, 'name' | 'strength' | 'frequency' | 'still_taking'>
+
+export type Habits = {
+  id: number
+  activity: string | null
+  tobacco: string | null
+  alcohol: string | null
+  notes: string | null
+  version: number
+  updated_at: string
+  source_type: 'PATIENT_ENTERED'
+}
+
+export type HabitsUpdate = Pick<Habits, 'activity' | 'tobacco' | 'alcohol' | 'notes' | 'version'>
+
+export type DoctorVisit = {
+  id: number
+  institution_name: string
+  doctor_name: string
+  visit_date: string
+  follow_up_needed: boolean
+  follow_up_date: string | null
+  follow_up_notes: string | null
+  version: number
+  created_at: string
+  updated_at: string
+  source_type: 'PATIENT_ENTERED'
+}
+
+export type DoctorVisitInput = Pick<
+  DoctorVisit,
+  'institution_name' | 'doctor_name' | 'visit_date' | 'follow_up_needed' | 'follow_up_date' | 'follow_up_notes'
+>
+
+export type AssistantSession = {
+  id: number
+  title: string
+  created_at: string
+  updated_at: string
+}
+
+export type AssistantSource = {
+  citation_id: string
+  source_type: string
+  source_date: string | null
+  document_id: number | null
+  page_no: number | null
+  patient_entry_type: string | null
+  patient_entry_id: string | null
+  label: string
+  excerpt: string
+}
+
+export type AssistantMessage = {
+  id: number
+  role: 'user' | 'assistant'
+  content: string
+  verification_status: 'not_applicable' | 'verified' | 'verification_failed' | 'urgent_notice' | 'abstained'
+  created_at: string
+  sources: AssistantSource[]
+}
+
+export type AssistantTurn = {
+  session_id: number
+  user_message: AssistantMessage
+  assistant_message: AssistantMessage
+}
+
+function responseError(body: unknown): string {
+  if (typeof body !== 'object' || body === null || !('detail' in body)) {
+    return 'The request could not be completed.'
+  }
+
+  const detail = body.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item: unknown) => {
+        if (typeof item !== 'object' || item === null || !('msg' in item)) return ''
+        const message = typeof item.msg === 'string' ? item.msg : ''
+        const location = 'loc' in item && Array.isArray(item.loc)
+          ? item.loc.filter((part: unknown): part is string | number => typeof part === 'string' || typeof part === 'number')
+          : []
+        const field = location.slice(1).join('.')
+        return field ? `${field}: ${message}` : message
+      })
+      .filter(Boolean)
+    if (messages.length > 0) return messages.join(' ')
+  }
+  return 'The request could not be completed.'
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = options.method ?? 'GET'
   const headers = new Headers(options.headers)
@@ -64,7 +198,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   })
   const body = await response.json().catch(() => ({ detail: 'The request could not be completed.' }))
   if (!response.ok) {
-    throw new Error(typeof body.detail === 'string' ? body.detail : 'The request could not be completed.')
+    throw new Error(responseError(body))
   }
   return body as T
 }
@@ -88,8 +222,24 @@ export const api = {
     request<{ status: string }>('/api/v1/auth/logout', {
       method: 'POST',
     }),
+  deactivateAccount: () =>
+    request<{ status: string }>('/api/v1/auth/account', { method: 'DELETE' }),
   listDocuments: () => request<DocumentListItem[]>('/api/v1/documents'),
   getDocument: (id: number) => request<DocumentDetail>(`/api/v1/documents/${id}`),
+  updateDocument: (id: number, update: Pick<DocumentListItem, 'title' | 'category' | 'document_date'>) =>
+    request<DocumentListItem>(`/api/v1/documents/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(update),
+    }),
+  deleteDocument: (id: number) =>
+    request<{ status: string }>(`/api/v1/documents/${id}`, { method: 'DELETE' }),
+  deleteDocuments: (ids: number[]) =>
+    request<{ status: string; deleted_count: number }>('/api/v1/documents', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_ids: ids }),
+    }),
   uploadDocument: (file: File) => {
     const form = new FormData()
     form.append('file', file)
@@ -98,5 +248,91 @@ export const api = {
       body: form,
     })
   },
+  replaceDocumentFile: (id: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<DocumentListItem>(`/api/v1/documents/${id}/file`, {
+      method: 'PUT',
+      body: form,
+    })
+  },
   documentFileUrl: (id: number) => `/api/v1/documents/${id}/file`,
+  getProfile: () => request<PatientProfile>('/api/v1/profile'),
+  updateProfile: (update: ProfileUpdate) =>
+    request<PatientProfile>('/api/v1/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(update),
+    }),
+  listHistory: () => request<HistoryEntry[]>('/api/v1/history'),
+  createHistory: (entry: HistoryEntryInput) =>
+    request<HistoryEntry>('/api/v1/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    }),
+  updateHistory: (id: number, entry: HistoryEntryInput & { version: number }) =>
+    request<HistoryEntry>(`/api/v1/history/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    }),
+  deleteHistory: (id: number, version: number) =>
+    request<{ status: string }>(`/api/v1/history/${id}?version=${version}`, { method: 'DELETE' }),
+  listPatientMedicines: () => request<PatientMedicine[]>('/api/v1/my-medicines'),
+  createPatientMedicine: (medicine: PatientMedicineInput) =>
+    request<PatientMedicine>('/api/v1/my-medicines', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(medicine),
+    }),
+  updatePatientMedicine: (id: number, medicine: PatientMedicineInput & { version: number }) =>
+    request<PatientMedicine>(`/api/v1/my-medicines/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(medicine),
+    }),
+  deletePatientMedicine: (id: number, version: number) =>
+    request<{ status: string }>(`/api/v1/my-medicines/${id}?version=${version}`, { method: 'DELETE' }),
+  getHabits: () => request<Habits>('/api/v1/habits'),
+  updateHabits: (update: HabitsUpdate) =>
+    request<Habits>('/api/v1/habits', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(update),
+    }),
+  listDoctorVisits: () => request<DoctorVisit[]>('/api/v1/doctor-visits'),
+  createDoctorVisit: (visit: DoctorVisitInput) =>
+    request<DoctorVisit>('/api/v1/doctor-visits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(visit),
+    }),
+  updateDoctorVisit: (id: number, visit: DoctorVisitInput & { version: number }) =>
+    request<DoctorVisit>(`/api/v1/doctor-visits/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(visit),
+    }),
+  deleteDoctorVisit: (id: number, version: number) =>
+    request<{ status: string }>(`/api/v1/doctor-visits/${id}?version=${version}`, { method: 'DELETE' }),
+  listAssistantSessions: () => request<AssistantSession[]>('/api/v1/assistant/sessions'),
+  getAssistantSession: (id: number) =>
+    request<{ session: AssistantSession; messages: AssistantMessage[] }>(`/api/v1/assistant/sessions/${id}`),
+  sendAssistantMessage: (
+    content: string,
+    sessionId: number | null,
+    documentIds?: number[],
+  ) =>
+    request<AssistantTurn>('/api/v1/assistant/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content,
+        session_id: sessionId,
+        ...(documentIds ? { document_ids: documentIds } : {}),
+      }),
+    }),
+  clearAssistantMessages: () =>
+    request<{ status: string }>('/api/v1/assistant/messages', { method: 'DELETE' }),
 }

@@ -5,7 +5,7 @@ import { api } from '../../shared/api'
 
 type AuthPageProps = {
   mode: 'login' | 'register'
-  onAuthenticated: () => void
+  onAuthenticated: () => void | Promise<void>
 }
 
 const COMMON_PASSWORDS = new Set([
@@ -31,15 +31,19 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    if (!email.includes('@')) {
+    if (mode === 'login' && (!email.includes('@') || password.length === 0 || password.length > 128)) {
+      setError('Invalid credentials.')
+      return
+    }
+    if (mode === 'register' && !email.includes('@')) {
       setError('Enter a valid email address.')
       return
     }
-    if (password.length < 12 || password.length > 128) {
-      setError('Password must be 12–128 characters.')
+    if (mode === 'register' && (password.length < 8 || password.length > 128)) {
+      setError('Password must be 8–128 characters.')
       return
     }
-    if (COMMON_PASSWORDS.has(password)) {
+    if (mode === 'register' && COMMON_PASSWORDS.has(password)) {
       setError('Password is too common.')
       return
     }
@@ -56,8 +60,8 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
         return
       } else {
         await api.login(email, password)
+        await onAuthenticated()
       }
-      onAuthenticated()
       navigate('/')
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The request could not be completed.')
@@ -124,7 +128,7 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
                 onChange={(event) => setConfirmation(event.target.value)}
                 required
               />
-              <p className="field-help">Use 12–128 characters. Your password stays on this device.</p>
+              <p className="field-help">Use 8–128 characters. Your password stays on this device.</p>
             </>
           )}
 

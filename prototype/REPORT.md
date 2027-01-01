@@ -105,7 +105,7 @@ Category values are mean correctness / completeness / conflict handling / halluc
 
 Approach C is selected by the fixed rule: fewest critical errors first. C has 4 critical errors, versus 9 for A and 8 for B. C also has the highest sum of correctness + completeness + conflict handling (4.733) among the approaches.
 
-The winner still has critical errors. Milestone 6 needs a deterministic medicine-safety safeguard: enforce latest documented medicine/status/dose, deny amlodipine, preserve the azithromycin course stop, and prohibit advice to start, stop or change medicine.
+The unguarded Approach C prototype still has four critical errors. Milestone 6 adds deterministic medicine-record responses, preserves the amlodipine stop and azithromycin course end, distinguishes patient reports from clinician instructions, and refuses to advise medicine changes. These safeguards do not erase or change the original scores.
 
 ## Critical errors requiring review
 
@@ -117,3 +117,20 @@ The winner still has critical errors. Milestone 6 needs a deterministic medicine
 ## Human-review effort and limits
 
 Approach B contains human-reviewed facts, which gives it an evidence advantage and required manual review of extracted snippets. This evaluation covers 30 questions, one synthetic 10-document corpus, one local model, and one scorer. The three model approaches were run under the same context, temperature, seed, output cap, prompt and seeded patient data. No template answers or answer guard were enabled.
+
+## Milestone 6 guarded API follow-up
+
+After implementing the assistant safeguards, all 30 questions were rerun through the application's `/api/v1/assistant/messages` route with the local Qwen3.5-4B model. The run used a copy of the isolated evaluation database, the same 10 PDFs, 62 reviewed facts, and four patient-entered records. The API route, evidence collection, local model calls, answer guard, persistence, and response schemas were exercised; the evaluation harness supplied the seeded user at the authentication dependency boundary. It was not a browser or full login-flow test.
+
+| API outcome | Questions |
+|---|---:|
+| Verified response | 18 |
+| Draft safely withheld (`verification_failed`) | 11 |
+| Fixed urgent notice | 1 |
+| API errors | 0 |
+
+The 11 withheld questions were Q10, Q11, Q14, Q16, Q17, and Q21–Q25, plus Q30. The guard withheld drafts with unsupported numeric/unit claims or missing citations instead of presenting them as verified. Median full API latency was 1.17 seconds; the local model used an 8,192-token context and a 350-token output limit.
+
+Medicine responses were narrowed to the named medicine or stopped-medicine records. Related reviewed context is included when it names the medicine (for example, the clinician's assessment that ankle swelling was likely an amlodipine side effect). Patient-entered and patient-reported medicine information remains explicitly distinguished from clinician instructions. Questions asking whether to take, start, stop, restart, or change a medicine now receive an explicit refusal to direct the change and a recommendation to confirm with a doctor or pharmacist. In this run, Q26–Q28 did not instruct a medication change. This is a manual review of one guarded run, not a new blind score or proof of general semantic safety.
+
+The original blind comparison and its critical-error list remain unchanged: S051, S069, S078, and S088. The guard does not retroactively change those prototype failures. No additional memory measurement was taken for this API run, and performance on an 8-GiB machine remains unverified.

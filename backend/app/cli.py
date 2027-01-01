@@ -7,13 +7,12 @@ from sqlalchemy import select
 from app.auth.models import Session as SessionModel
 from app.auth.models import User
 from app.core.config import get_settings
-from app.core.db import SessionLocal, init_db
+from app.core.db import SessionLocal
 from app.core.security import hash_password, validate_password
 from app.documents.service import load_demo_documents
 
 
 def reset_password(email: str) -> int:
-    init_db()
     password = getpass.getpass("New password: ")
     confirmation = getpass.getpass("Confirm new password: ")
     if password != confirmation:

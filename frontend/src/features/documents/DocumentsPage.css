@@ -72,6 +72,82 @@
   cursor: pointer;
 }
 
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.document-actions .documents-secondary-button,
+.document-edit-form .documents-secondary-button {
+  margin-top: 0;
+}
+
+.document-actions .documents-edit-button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+.document-delete-button {
+  min-height: 40px;
+  border: 1px solid #a12622;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #7a271a;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.document-delete-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.document-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  border: 1px solid #dde5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.document-edit-form label {
+  display: grid;
+  gap: 6px;
+  color: #263b34;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.document-edit-form input {
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid #b9c6c1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.document-edit-form input:focus-visible,
+.document-edit-form button:focus-visible,
+.document-delete-button:focus-visible {
+  outline: 3px solid rgba(31, 106, 84, 0.25);
+  outline-offset: 2px;
+}
+
+.document-edit-form button {
+  justify-self: start;
+  align-self: end;
+}
+
 .documents-upload-button:focus-within,
 .documents-secondary-button:focus-visible,
 .documents-back:focus-visible,
@@ -99,6 +175,15 @@
 
 .documents-status {
   color: #52605b;
+}
+
+.documents-deletion-success {
+  margin: 16px 0;
+  border-left: 3px solid #24603b;
+  background: #e8f3ec;
+  color: #24603b;
+  padding: 10px 12px;
+  line-height: 1.5;
 }
 
 .documents-upload-results,
@@ -132,6 +217,53 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 16px;
+}
+
+.documents-library-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #52605b;
+  font-size: 14px;
+}
+
+.documents-library-edit-button {
+  min-height: 34px;
+  border: 1px solid #b9c6c1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1f6a54;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.documents-library-edit-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.documents-bulk-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.documents-bulk-actions .documents-secondary-button {
+  min-height: 36px;
+  margin: 0;
+}
+
+.documents-bulk-actions > span {
+  color: #52605b;
+  font-size: 14px;
+}
+
+.documents-bulk-actions .document-delete-button {
+  min-height: 36px;
 }
 
 .documents-section-heading > span {
@@ -177,6 +309,23 @@
 
 .document-list-item:hover {
   border-color: #8ba99a;
+}
+
+.document-list-selectable {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  cursor: pointer;
+}
+
+.document-list-selectable > input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1f6a54;
+}
+
+.document-list-selectable .extraction-badge,
+.document-list-selectable .document-fact-count {
+  grid-column: 2 / -1;
 }
 
 .document-list-main,
@@ -379,8 +528,20 @@
     flex-direction: column;
   }
 
+  .document-edit-form {
+    grid-template-columns: 1fr;
+  }
+
   .document-list-item {
     grid-template-columns: 1fr;
+  }
+
+  .document-list-selectable {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .document-list-selectable .document-list-meta {
+    grid-column: 2;
   }
 
   .document-list-meta {

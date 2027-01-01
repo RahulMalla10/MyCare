@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from fastapi import Request, Response
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.models import Session as SessionModel
@@ -9,6 +10,7 @@ from app.auth.models import User
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.core.security import (
+    DUMMY_PASSWORD_HASH,
     create_session_token,
     hash_password,
     hash_session_token,
@@ -18,7 +20,8 @@ from app.core.security import (
 )
 
 
-LOGIN_FAILURE_MESSAGE = "Email or password is incorrect."
+LOGIN_FAILURE_MESSAGE = "Invalid credentials."
+REGISTRATION_FAILURE_MESSAGE = "Unable to create account. If you already have an account, sign in."
 
 
 def utc_now() -> datetime:
@@ -34,9 +37,9 @@ def register(db: Session, email: str, password: str, confirmation: str, settings
 
     existing = db.scalar(select(User).where(User.email == email.lower()))
     if existing:
-        raise ApiError(409, "An account with this email already exists.")
+        raise ApiError(400, REGISTRATION_FAILURE_MESSAGE)
     if not settings.allow_multiple_accounts and db.scalar(select(User).limit(1)):
-        raise ApiError(403, "Registration is closed.")
+        raise ApiError(400, REGISTRATION_FAILURE_MESSAGE)
 
     user = User(
         email=email.lower(),
@@ -47,7 +50,13 @@ def register(db: Session, email: str, password: str, confirmation: str, settings
         created_at=utc_now(),
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if db.scalar(select(User.id).where(User.email == email.lower())) is not None:
+            raise ApiError(400, REGISTRATION_FAILURE_MESSAGE) from exc
+        raise
     db.refresh(user)
     return user
 
@@ -56,14 +65,16 @@ def login(db: Session, email: str, password: str, settings: Settings) -> tuple[U
     user = db.scalar(select(User).where(User.email == email.lower()))
     now = utc_now()
 
-    if user and user.locked_until and user.locked_until > now:
-        raise ApiError(429, "Too many login attempts. Try again later.")
-    if user and user.failed_count >= 5:
-        user.locked_until = now + timedelta(minutes=15)
-        db.commit()
-        raise ApiError(429, "Too many login attempts. Try again later.")
+    if user and user.locked_until:
+        if user.locked_until > now:
+            verify_password(password, DUMMY_PASSWORD_HASH)
+            raise ApiError(401, LOGIN_FAILURE_MESSAGE)
+        user.locked_until = None
+        user.failed_count = 0
 
-    if not user or not user.is_active or not verify_password(password, user.password_hash):
+    password_hash = user.password_hash if user and user.is_active else DUMMY_PASSWORD_HASH
+    password_matches = verify_password(password, password_hash)
+    if not user or not user.is_active or not password_matches:
         if user:
             user.failed_count += 1
             if user.failed_count >= 6:

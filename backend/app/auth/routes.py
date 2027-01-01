@@ -16,7 +16,7 @@ def register_account(
     settings: Settings = Depends(get_settings),
 ) -> AuthResponse:
     user = register(db, payload.email, payload.password, payload.confirmation, settings)
-    return AuthResponse(user=AuthUser(id=user.id, email=user.email))
+    return AuthResponse(user=AuthUser(id=user.id, email=user.email, created_at=user.created_at))
 
 
 @router.post("/auth/login", response_model=AuthResponse)
@@ -28,7 +28,7 @@ def login_account(
 ) -> AuthResponse:
     user, token = login(db, payload.email, payload.password, settings)
     set_session_cookie(response, token, settings)
-    return AuthResponse(user=AuthUser(id=user.id, email=user.email))
+    return AuthResponse(user=AuthUser(id=user.id, email=user.email, created_at=user.created_at))
 
 
 @router.post("/auth/logout")
@@ -45,6 +45,21 @@ def logout_account(
     return {"status": "logged_out"}
 
 
+@router.delete("/auth/account")
+def deactivate_account(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, str]:
+    user = get_authenticated_user(request, db, settings)
+    user.is_active = False
+    revoke_sessions(db, user.id)
+    db.commit()
+    response.delete_cookie(settings.session_cookie_name, path="/")
+    return {"status": "deactivated"}
+
+
 @router.get("/auth/me", response_model=AuthResponse)
 def current_account(
     request: Request,
@@ -52,4 +67,4 @@ def current_account(
     settings: Settings = Depends(get_settings),
 ) -> AuthResponse:
     user = get_authenticated_user(request, db, settings)
-    return AuthResponse(user=AuthUser(id=user.id, email=user.email))
+    return AuthResponse(user=AuthUser(id=user.id, email=user.email, created_at=user.created_at))

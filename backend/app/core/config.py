@@ -1,5 +1,7 @@
 from pathlib import Path
+from urllib.parse import urlparse
 
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -15,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = f"sqlite:///{ROOT / 'data' / 'mycare.db'}"
-    allow_multiple_accounts: bool = False
+    allow_multiple_accounts: bool = True
     allowed_origins: str = "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000,http://testserver"
     allowed_hosts: str = "127.0.0.1,localhost,testserver"
     session_idle_minutes: int = 30
@@ -25,10 +27,30 @@ class Settings(BaseSettings):
     document_storage_dir: Path = ROOT / "data" / "documents"
     seed_document_dir: Path = ROOT / "seed" / "documents"
     reviewed_facts_path: Path = ROOT / "prototype" / "data" / "facts.json"
+    assistant_url: str = "http://127.0.0.1:8081"
+    assistant_api_key: SecretStr | None = None
+    assistant_context_size: int = 8192
+    assistant_max_output_tokens: int = 350
     max_document_bytes: int = 20 * 1024 * 1024
     max_document_pages: int = 100
     max_image_pixels: int = 40_000_000
     tesseract_command: str = "tesseract"
+
+    @field_validator("assistant_url")
+    @classmethod
+    def require_loopback_assistant_url(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if (
+            parsed.scheme != "http"
+            or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("Assistant URL must be an HTTP loopback address.")
+        return value.rstrip("/")
 
 
 def get_settings() -> Settings:
