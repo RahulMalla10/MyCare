@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -86,6 +87,14 @@ _DISCHARGE_DATE = re.compile(
     r"\b(?:discharged|discharge\s+date|date\s+of\s+discharge)\s*[:=]?\s*(\d{4}-\d{2}-\d{2})\b",
     re.IGNORECASE,
 )
+
+AnalysisProgressStage = Literal[
+    "preparing_documents",
+    "reading_chunks",
+    "checking_sources",
+    "finalizing",
+]
+AnalysisProgressCallback = Callable[[AnalysisProgressStage, int, int], None]
 
 
 class _HealthResult(BaseModel):
@@ -484,9 +493,15 @@ def analyze_patient_documents(
     db: Session,
     user: User,
     settings: Settings,
+    progress_callback: AnalysisProgressCallback | None = None,
 ) -> PatientDocumentAnalysisResponse:
+    if progress_callback:
+        progress_callback("preparing_documents", 0, 0)
+
     profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == user.id))
     if profile is None:
+        if progress_callback:
+            progress_callback("finalizing", 0, 0)
         return PatientDocumentAnalysisResponse(
             documents_scanned=0,
             pages_scanned=0,
@@ -515,7 +530,7 @@ def analyze_patient_documents(
     incomplete_documents: list[IncompleteHealthDocument] = []
     scannable_documents = 0
     pages_to_scan: list[tuple[DocumentPage, Document]] = []
-    for document in documents:
+    for document_index, document in enumerate(documents, start=1):
         document_pages = pages_by_document.get(document.id, [])
         readable_pages = [(page, doc) for page, doc in document_pages if page.text.strip()]
         incomplete_reasons = []
@@ -532,6 +547,8 @@ def analyze_patient_documents(
                     reason=" ".join(incomplete_reasons),
                 )
             )
+            if progress_callback:
+                progress_callback("preparing_documents", document_index, len(documents))
             continue
         scannable_documents += 1
         pages_to_scan.extend(readable_pages)
@@ -545,8 +562,12 @@ def analyze_patient_documents(
                     reason=" ".join(incomplete_reasons),
                 )
             )
+        if progress_callback:
+            progress_callback("preparing_documents", document_index, len(documents))
 
     if not pages_to_scan:
+        if progress_callback:
+            progress_callback("finalizing", 0, 0)
         return PatientDocumentAnalysisResponse(
             documents_scanned=0,
             pages_scanned=0,
@@ -563,8 +584,13 @@ def analyze_patient_documents(
     }
     result_indexes: dict[tuple[int, int], int] = {}
     seen_results: dict[tuple[int, int], set[tuple[str, str, str, str, str | None]]] = {}
+    batches = _analysis_batches(client, pages_to_scan)
+    if progress_callback:
+        progress_callback("reading_chunks", 0, len(batches))
     try:
-        for batch in _analysis_batches(client, pages_to_scan):
+        for batch_index, batch in enumerate(batches, start=1):
+            if progress_callback and batch_index > 1:
+                progress_callback("reading_chunks", batch_index - 1, len(batches))
             batch_results, batch_unverified_count = _extract_batch_results(client, batch)
             unverified_result_count += batch_unverified_count
             chunk_sources = {
@@ -672,8 +698,13 @@ def analyze_patient_documents(
                         ),
                     )
                 )
+            if progress_callback:
+                progress_callback("checking_sources", batch_index, len(batches))
     except AssistantUnavailable as error:
         raise ApiError(503, str(error)) from error
+
+    if progress_callback:
+        progress_callback("finalizing", len(batches), len(batches))
 
     return PatientDocumentAnalysisResponse(
         documents_scanned=scannable_documents,

@@ -6,6 +6,7 @@ from sqlalchemy import select
 import pytest
 
 from app.auth.models import User
+from app.core.config import Settings
 from app.documents.models import Document, DocumentPage, Fact, PatientProfile
 from app.history.models import DoctorVisit, HistoryEntry, PatientMedicine
 from app.records import document_analysis
@@ -658,6 +659,101 @@ def test_table_results_keep_contextual_columns_attached_to_their_values():
         "6/6",
         "",
     ) is not None
+
+
+def test_document_analysis_progress_streams_backend_stages(test_context, monkeypatch):
+    client, _ = test_context
+    assert client.post(
+        "/api/v1/patient-records/analyze-documents/progress",
+        headers=STATE_HEADERS,
+    ).status_code == 401
+    _register_and_login(client)
+
+    def fake_analysis(db, user, settings, progress_callback=None):
+        assert progress_callback is not None
+        progress_callback("preparing_documents", 0, 1)
+        progress_callback("reading_chunks", 0, 2)
+        progress_callback("checking_sources", 1, 2)
+        progress_callback("finalizing", 2, 2)
+        return document_analysis.PatientDocumentAnalysisResponse(
+            documents_scanned=1,
+            pages_scanned=2,
+            results=[],
+        )
+
+    monkeypatch.setattr("app.records.routes.analyze_patient_documents", fake_analysis)
+    response = client.post(
+        "/api/v1/patient-records/analyze-documents/progress",
+        headers=STATE_HEADERS,
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = [
+        json.loads(line.removeprefix("data: "))
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert [event["stage"] for event in events if event["type"] == "progress"] == [
+        "preparing_documents",
+        "reading_chunks",
+        "checking_sources",
+        "finalizing",
+    ]
+    assert events[-1]["data"]["pages_scanned"] == 2
+
+
+def test_document_analysis_reports_work_completed_by_the_backend(
+    test_context,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    client, db = test_context
+    _register_and_login(client)
+    profile_id = client.get("/api/v1/profile").json()["id"]
+    _add_document_fact(
+        db,
+        profile_id,
+        fact_id="PROGRESS-LAB-1",
+        category="laboratory",
+        label="HbA1c",
+        value="7.2%",
+    )
+    user = db.scalar(select(User).where(User.email == "first@example.com"))
+    assert user is not None
+
+    class FakeClient:
+        context_size = 4000
+        max_output_tokens = 100
+
+        def __init__(self, _settings):
+            pass
+
+        def count_tokens(self, _prompt: str) -> int:
+            return 20
+
+        def complete(self, _messages, *, response_format=None) -> str:
+            assert response_format is not None
+            return '{"results":[]}'
+
+    monkeypatch.setattr(document_analysis, "LocalLLMClient", FakeClient)
+    progress = []
+
+    result = document_analysis.analyze_patient_documents(
+        db,
+        user,
+        Settings(assistant_auto_start=False),
+        progress_callback=lambda stage, current, total: progress.append((stage, current, total)),
+    )
+
+    assert result.documents_scanned == 1
+    assert result.pages_scanned == 1
+    assert progress == [
+        ("preparing_documents", 0, 0),
+        ("preparing_documents", 1, 1),
+        ("reading_chunks", 0, 1),
+        ("checking_sources", 1, 1),
+        ("finalizing", 1, 1),
+    ]
 
 
 def test_incomplete_model_json_is_retried_in_smaller_page_batches():
