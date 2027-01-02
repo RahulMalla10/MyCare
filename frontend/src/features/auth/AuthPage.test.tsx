@@ -46,6 +46,26 @@ describe('AuthPage', () => {
     expect(register).not.toHaveBeenCalled()
   })
 
+  it('toggles password and confirmation visibility independently', () => {
+    render(
+      <MemoryRouter>
+        <AuthPage mode="register" onAuthenticated={vi.fn()} />
+      </MemoryRouter>,
+    )
+
+    const password = screen.getByLabelText('Password')
+    const confirmation = screen.getByLabelText('Confirm password')
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(password.getAttribute('type')).toBe('text')
+    expect(confirmation.getAttribute('type')).toBe('password')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show confirmation password' }))
+    expect(confirmation.getAttribute('type')).toBe('text')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(password.getAttribute('type')).toBe('password')
+    expect(confirmation.getAttribute('type')).toBe('text')
+  })
+
   it('does not reject shorter existing passwords before login', async () => {
     const login = vi.spyOn(api, 'login').mockRejectedValue(new Error('Invalid credentials.'))
     render(
