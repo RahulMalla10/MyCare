@@ -6,16 +6,33 @@
   --mycare-accent-hover: #125652;
   --mycare-accent-soft: #e8f3f1;
   --mycare-page: #f7f9f8;
+  --mycare-auth-glow: rgba(211, 235, 228, 0.72);
   --mycare-surface: #ffffff;
+  --mycare-surface-subtle: #f6faf7;
+  --mycare-surface-muted: #f1f4f2;
   --mycare-border: #e4eae8;
   --mycare-border-strong: #c7d2cf;
   --mycare-focus: rgba(23, 107, 103, 0.28);
+  --mycare-skeleton-start: #e8eeec;
+  --mycare-skeleton-mid: #f6f8f7;
+  --mycare-chart-grid: #e5ebe8;
+  --mycare-chart-label: #53645c;
+  --mycare-warning-surface: #fff8ea;
+  --mycare-warning-text: #68420d;
+  --mycare-warning-border: #e4d9bd;
+  --mycare-history-surface: #eef2ff;
+  --mycare-history-accent: #4c5fa7;
+  --mycare-medicine-surface: #fff4e8;
+  --mycare-medicine-accent: #a66016;
+  --mycare-assistant-surface: #f1edfb;
+  --mycare-assistant-accent: #7051a5;
   --mycare-error: #c74747;
   --mycare-error-dark: #a83232;
   --mycare-error-surface: #fff5f3;
   --mycare-success: #25845b;
   --mycare-warning: #b7791f;
   --mycare-info: #3977a8;
+  color-scheme: light;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--mycare-text);
   background: var(--mycare-page);
@@ -23,6 +40,43 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="dark"] {
+  --mycare-ink: #edf4f1;
+  --mycare-text: #d8e3df;
+  --mycare-muted: #a5b5ae;
+  --mycare-accent: #72c9bd;
+  --mycare-accent-hover: #9ae0d5;
+  --mycare-accent-soft: #000000;
+  --mycare-page: #000000;
+  --mycare-auth-glow: rgba(0, 0, 0, 0);
+  --mycare-surface: #000000;
+  --mycare-surface-subtle: #000000;
+  --mycare-surface-muted: #000000;
+  --mycare-border: #303030;
+  --mycare-border-strong: #5a5a5a;
+  --mycare-focus: rgba(114, 201, 189, 0.42);
+  --mycare-skeleton-start: #161616;
+  --mycare-skeleton-mid: #242424;
+  --mycare-chart-grid: #303030;
+  --mycare-chart-label: #c1c1c1;
+  --mycare-warning-surface: #000000;
+  --mycare-warning-text: #f0d59b;
+  --mycare-warning-border: #454545;
+  --mycare-history-surface: #000000;
+  --mycare-history-accent: #c0caff;
+  --mycare-medicine-surface: #000000;
+  --mycare-medicine-accent: #f0bd7e;
+  --mycare-assistant-surface: #000000;
+  --mycare-assistant-accent: #d0b8ff;
+  --mycare-error: #ed8178;
+  --mycare-error-dark: #ffb0a8;
+  --mycare-error-surface: #000000;
+  --mycare-success: #72d5a2;
+  --mycare-warning: #e7bd71;
+  --mycare-info: #83b9e7;
+  color-scheme: dark;
 }
 
 #root {
@@ -33,6 +87,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--mycare-page);
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 button,

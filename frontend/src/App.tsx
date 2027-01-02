@@ -11,8 +11,10 @@ import { HealthTimelinePage } from './features/timeline/HealthTimelinePage'
 import { PatientVisitSheetPage } from './features/visit/PatientVisitSheetPage'
 import { api } from './shared/api'
 import { ConfirmationProvider } from './shared/ConfirmationDialog'
+import { LoadingSkeleton } from './shared/LoadingSkeleton'
 import { useCalendarNotifications } from './shared/useCalendarNotifications'
 import { useConfirmation } from './shared/useConfirmation'
+import { ThemeProvider, ThemeToggle } from './shared/theme'
 import type { AuthUser, PatientProfile } from './shared/api'
 import './App.css'
 
@@ -232,9 +234,9 @@ function AppContent() {
 
   if (checking) {
     return (
-      <main className="loading-shell" role="status" aria-live="polite">
-        <div className="brand-mark" aria-hidden="true">M</div>
-        <p>Checking your account…</p>
+      <main className="loading-shell">
+        <img className="brand-mark" src="/mycare-symbol.png" alt="" />
+        <LoadingSkeleton label="Checking your account" variant="compact" />
       </main>
     )
   }
@@ -280,7 +282,7 @@ function AppContent() {
                     aria-label="MyCare home"
                     data-mobile-nav-focusable
                   >
-                    <span className="brand-mark" aria-hidden="true">M</span>
+                  <img className="brand-mark" src="/mycare-symbol.png" alt="" />
                     <span className="account-sidebar-brand-name">MyCare</span>
                   </button>
                   <button
@@ -331,7 +333,7 @@ function AppContent() {
                       </svg>
                     </button>
                     <button type="button" className="account-mobile-brand" onClick={() => void changeSection('home')} aria-label="MyCare home">
-                      <span className="brand-mark" aria-hidden="true">M</span>
+                      <img className="brand-mark" src="/mycare-symbol.png" alt="" />
                       <span>MyCare</span>
                     </button>
                     <div className="account-breadcrumb" aria-label={`Current page: ${NAVIGATION_LABELS[section]}`}>
@@ -341,6 +343,7 @@ function AppContent() {
                     </div>
                   </div>
                   <div className="account-header-actions">
+                    <ThemeToggle />
                     <div className="account-menu">
                       <button type="button" className="secondary-button" aria-expanded={accountMenuOpen} onClick={() => void openAccountMenu()}>
                         Account
@@ -435,7 +438,9 @@ function AppContent() {
 export default function App() {
   return (
     <ConfirmationProvider>
-      <AppContent />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </ConfirmationProvider>
   )
 }

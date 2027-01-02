@@ -16,6 +16,7 @@ const emptyPatientRecords: PatientRecords = {
 }
 
 beforeEach(() => {
+  window.localStorage.removeItem('mycare-theme')
   vi.spyOn(api, 'patientRecords').mockResolvedValue(emptyPatientRecords)
   vi.spyOn(api, 'listCalendar').mockResolvedValue({ events: [], completions: [] })
   vi.spyOn(api, 'listPatientMedicines').mockResolvedValue([])
@@ -68,6 +69,33 @@ describe('authenticated navigation', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
     expect(session).toHaveBeenCalledOnce()
     expect(currentUser).not.toHaveBeenCalled()
+  })
+
+  it('toggles and remembers the selected color theme', async () => {
+    vi.spyOn(api, 'session').mockResolvedValue({ user: null })
+    const view = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark mode' }))
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
+    expect(window.localStorage.getItem('mycare-theme')).toBe('dark')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('light'))
+    expect(window.localStorage.getItem('mycare-theme')).toBe('light')
+
+    view.unmount()
+    window.localStorage.setItem('mycare-theme', 'dark')
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('button', { name: 'Switch to light mode' })).toBeTruthy()
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
   })
 
   it('asks before discarding unsaved history edits', async () => {
