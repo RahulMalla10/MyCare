@@ -8,6 +8,10 @@ export type AuthResponse = {
   user: AuthUser
 }
 
+export type AuthSessionResponse = {
+  user: AuthUser | null
+}
+
 export type DocumentListItem = {
   id: number
   title: string
@@ -431,6 +435,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 export const api = {
   health: () => request<{ status: string }>('/api/v1/health'),
   me: () => request<AuthResponse>('/api/v1/auth/me'),
+  session: () => request<AuthSessionResponse>('/api/v1/auth/session'),
   register: (email: string, password: string, confirmation: string) =>
     request<AuthResponse>('/api/v1/auth/register', {
       method: 'POST',

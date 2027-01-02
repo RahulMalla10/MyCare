@@ -1,39 +1,77 @@
 # MyCare
 
-MyCare is a private, offline-first personal health records web app for organizing medical documents, history, medicines, appointments, results, and questions for a healthcare visit.
+MyCare is a personal health-records app for keeping medical documents and everyday health information together. It gives you one place to review uploaded files, track your history and medicines, prepare for appointments, and understand dated results.
 
-The supplied PDF documents are fictional demo data. Maya is a demo patient; the application is intended to work for other users and their own uploaded documents.
+## What you can do
 
-## Technology
+- Upload and organize multiple PDF health documents.
+- Keep personal notes about conditions, allergies, medicines, appointments, and habits.
+- Review a source-linked health timeline and charts of comparable dated results.
+- Plan medicine reminders, appointments, and to-dos on a calendar.
+- Ask MyCare questions about your records or ask the local assistant general questions.
 
-- React, TypeScript and Vite
-- FastAPI
-- SQLite and SQLAlchemy/Alembic
-- Argon2id authentication
-- Local server-side sessions
-- Local llama.cpp assistant with source citations
+Ask MyCare runs through a local llama.cpp model. When you ask about your records, answers link back to their documents. Extracted details should be checked against their source; MyCare is not a diagnosis or a replacement for professional care. Reminders are personal schedules, not confirmation that medicine was taken.
 
-## Prerequisites
+## Setup
 
-- macOS
+### 1. Install the tools
+
+Install these on Windows, macOS, or Linux:
+
+- Git
 - Python 3.12
-- Node.js 24 and npm (needed by the current frontend test environment)
-- Tesseract OCR with English language data
-- llama.cpp and a compatible local GGUF model to use Ask MyCare
+- Node.js 24 and npm
+- Tesseract OCR with English language data, for scanned PDFs
+- llama.cpp with the `llama-server` executable
+- A compatible GGUF chat/instruct model that fits your computer's available memory
 
-## Installation
+For Tesseract:
 
-Install the local OCR engine:
+- **Windows:** Install Tesseract OCR and its English language data, then add `tesseract.exe` to `PATH`.
+- **macOS:** Install [Homebrew](https://brew.sh/) if needed, then run `brew install tesseract`.
+- **Debian/Ubuntu:** Run `sudo apt install tesseract-ocr tesseract-ocr-eng`. On other Linux distributions, install the equivalent Tesseract and English-language packages.
+
+Install llama.cpp for your operating system from its [official releases](https://github.com/ggml-org/llama.cpp/releases), or build it using the project's installation instructions. On macOS with Homebrew, run:
 
 ```bash
-brew install tesseract
-tesseract --version
-tesseract --list-langs
+brew install llama.cpp
 ```
 
-Confirm that `eng` is listed.
+Make sure `llama-server` (or `llama-server.exe` on Windows) is available on `PATH`.
 
-From the repository root:
+Download the [Qwen3.5-4B Q4_K_M GGUF model (about 3 GB)](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf?download=true) from Hugging Face. Save it to your Downloads folder, then move it into the repository's `models/` folder.
+
+**macOS or Linux, from the repository root:**
+
+```bash
+mkdir -p models
+mv ~/Downloads/Qwen3.5-4B-Q4_K_M.gguf models/
+```
+
+**Windows PowerShell, from the repository root:**
+
+```powershell
+New-Item -ItemType Directory -Force -Path models | Out-Null
+Move-Item "$HOME\Downloads\Qwen3.5-4B-Q4_K_M.gguf" .\models\
+```
+
+The default configured filename is `Qwen3.5-4B-Q4_K_M.gguf`; alternatively, set `ASSISTANT_MODEL_PATH` in your local `.env` to the model you installed. The model stays on your computer and is not stored in Git.
+
+### 2. Install project dependencies
+
+From the repository root, create a Python environment and install the backend packages.
+
+**Windows PowerShell:**
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd ..
+```
+
+**macOS or Linux:**
 
 ```bash
 cd backend
@@ -41,68 +79,95 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
 cd ..
+```
 
+Install the frontend packages:
+
+```bash
 cd frontend
 npm install
 cd ..
 ```
 
-Create a local environment file:
+### 3. Create your local configuration
 
-```bash
-cat > .env <<'EOF'
-DATABASE_URL=sqlite:///./data/mycare.db
-ALLOW_MULTIPLE_ACCOUNTS=true
-ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000,http://testserver
-ALLOWED_HOSTS=127.0.0.1,localhost,testserver
-COOKIE_SECURE=false
-ASSISTANT_URL=http://127.0.0.1:8081
-ASSISTANT_CONTEXT_SIZE=8192
-ASSISTANT_MAX_OUTPUT_TOKENS=350
-EOF
+Copy `.env.example` to `.env` only if you don't already have a local `.env`. This preserves existing local settings and credentials.
 
-mkdir -p data
+**Windows PowerShell:**
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Never commit `.env`, database files, private planning files or model files.
+**Windows Command Prompt:**
 
-## Database
+```bat
+if not exist .env copy .env.example .env
+```
 
-Create or update the local database before starting the backend. The app uses Alembic migrations and does not create or change the schema on startup:
+**macOS or Linux:**
+
+```bash
+test -f .env || cp .env.example .env
+```
+
+Generate a random local assistant key:
+
+**Windows:**
+
+```powershell
+py -3.12 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+**macOS or Linux:**
+
+```bash
+python3 -c 'import secrets; print(secrets.token_hex(32))'
+```
+
+Copy the generated value into `ASSISTANT_API_KEY` in your local `.env`. Keep `.env` private; commit `.env.example`, never `.env`.
+
+If Tesseract is not on `PATH`, set `TESSERACT_COMMAND` in `.env` to its executable path. If your model or llama.cpp executable has a different name or location, set `ASSISTANT_MODEL_PATH` or `ASSISTANT_SERVER_EXECUTABLE`. To run the rest of the app without the assistant, set `ASSISTANT_AUTO_START=false`.
+
+### 4. Create or update the database
+
+**Windows PowerShell:**
+
+```powershell
+cd backend
+New-Item -ItemType Directory -Force -Path ..\data | Out-Null
+.\.venv\Scripts\python.exe -m alembic upgrade head
+cd ..
+```
+
+**macOS or Linux:**
 
 ```bash
 cd backend
+mkdir -p ../data
 .venv/bin/python -m alembic upgrade head
 cd ..
 ```
 
-To reset local development data, stop the backend and run:
+## Run MyCare
+
+Start the backend in one terminal from the repository root.
+
+**Windows PowerShell:**
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**macOS or Linux:**
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.reset_db
-cd ..
-```
-
-The script requires typing `RESET` before it deletes the local SQLite database and stored documents under `data/documents/`. It then recreates the database from the migrations. Seed PDFs, `.env`, source files, and local model files are preserved.
-
-## Run
-
-To enable Ask MyCare, generate a local-only key if `.env` has no non-empty `ASSISTANT_API_KEY`:
-
-```bash
-grep -q '^ASSISTANT_API_KEY=.' .env || printf '\nASSISTANT_API_KEY=%s\n' "$(openssl rand -hex 32)" >> .env
-```
-
-Install `llama.cpp` locally and place the compatible model at `models/Qwen3.5-4B-Q4_K_M.gguf`. Keep the model and key out of Git. The backend starts the model server on loopback, logs when it is ready, and stops only the process it started when the backend exits. An already-running local model server is reused and logged. If autostart is disabled, the backend logs that state. Set `ASSISTANT_MODEL_PATH` or `ASSISTANT_SERVER_EXECUTABLE` in `.env` to use a different model file or executable.
-
-Start the backend:
-
-```bash
-cd backend
-.venv/bin/python -m alembic upgrade head
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+
+The backend starts the local model server automatically when configured; you do not need a separate model-server terminal. Keep this backend terminal open.
 
 Start the frontend in a second terminal:
 
@@ -111,43 +176,16 @@ cd frontend
 npm run dev -- --host 127.0.0.1
 ```
 
-Open:
+Open **http://127.0.0.1:5173**. The backend health check is at **http://127.0.0.1:8000/api/v1/health**, and interactive API documentation is at **http://127.0.0.1:8000/docs**.
 
-- App: `http://127.0.0.1:5173`
-- Health check: `http://127.0.0.1:8000/api/v1/health`
-- API docs: `http://127.0.0.1:8000/docs`
+## Run checks
 
-## Current milestone
+**Windows PowerShell:**
 
-Milestone 5 Part E's patient dashboard, health timeline, laboratory results, recorded measurement trends, appointment information, and printable visit sheet are implemented and awaiting review. The records view only includes reviewed document facts and patient-entered records, with source links and date provenance. It does not infer missing dates, calculate clinical advice, or treat old medicine records as a current regimen.
-
-Milestone 6's offline assistant is implemented and awaiting review. It provides patient-scoped conversations, urgent-symptom notices, reviewed medicine-record summaries, source links, citation/value/date checks, and safe handling when the local model or verification is unavailable.
-
-Milestone 7 is in progress. Home includes a patient-entered calendar for one-time and recurring medicine reminders, planned appointments, and to-dos, with editing, deletion, and confirmation before patient-marked completion. The calendar sits beside the health overview on desktop and stacks on smaller screens; **Expand calendar** opens the full `/calendar` view without adding a separate navigation item. In-app reminders are checked every 30 seconds while MyCare is open. Optional alarm sound requires an explicit user gesture and works only while the app remains open; browser or operating-system settings may delay or silence it. Neither alert confirms that a dose was taken.
-
-My Medicines can ask the local model to scan every extracted page of a PDF for medicine instructions, dates, and stop/change notes. Conflicting or incompletely scanned documents do not offer reminder setup. The exact quoted source is shown for the patient to review; the patient must verify it, choose the date, time, and repetition, then explicitly save a reminder. MyCare never creates a reminder or infers timing automatically from the document.
-
-The health timeline can locally analyze every uploaded document page for quoted lab results and measurements, then chart comparable dated values alongside reviewed facts. AI findings are labeled for source verification and are not saved as reviewed medical records. Exact values and source links remain available; charts provide no target ranges or clinical interpretation.
-
-Planned calendar appointments remain separate from past doctor-visit history. Shared design tokens and route-backed navigation support the responsive app shell.
-
-Earlier milestones provide account access, local document ingestion and upload, page-level extraction, patient-entered history, visits, reported medicines, and lifestyle information. My Medicines derives dated instructions and statuses from reviewed document facts, retains source-linked history, flags differences from patient reports, and offers an informational strip comparison that does not verify safety or recommend medicine changes. Possible medicine text in newly uploaded prescriptions appears in a separate unreviewed section and never changes documented statuses. The local model must be installed and configured separately; the application does not download a model.
-
-To import the supplied demo PDFs into an existing account:
-
-```bash
+```powershell
 cd backend
-.venv/bin/python -m app.cli load-documents --email person@example.com
+.\.venv\Scripts\python.exe -m pytest -q
 cd ..
-```
-
-## Test
-
-```bash
-cd backend
-.venv/bin/python -m pytest -q
-cd ..
-
 cd frontend
 npm test
 npm run build
@@ -155,3 +193,15 @@ npm run lint
 cd ..
 ```
 
+**macOS or Linux:**
+
+```bash
+cd backend
+.venv/bin/python -m pytest -q
+cd ..
+cd frontend
+npm test
+npm run build
+npm run lint
+cd ..
+```

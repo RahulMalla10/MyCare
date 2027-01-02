@@ -159,6 +159,33 @@ def test_private_routes_require_session(test_context):
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
+def test_session_status_is_safe_for_signed_out_and_stale_sessions(test_context):
+    client, db = test_context
+    signed_out = client.get("/api/v1/auth/session")
+    assert signed_out.status_code == 200
+    assert signed_out.json() == {"user": None}
+
+    assert register(client).status_code == 200
+    login = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "maya@example.com", "password": "A-valid-pass1!"},
+    )
+    assert login.status_code == 200
+    authenticated = client.get("/api/v1/auth/session")
+    assert authenticated.status_code == 200
+    assert authenticated.json()["user"]["email"] == "maya@example.com"
+
+    user = db.scalar(select(User).where(User.email == "maya@example.com"))
+    assert user is not None
+    auth_service.revoke_sessions(db, user.id)
+    db.commit()
+    stale = client.get("/api/v1/auth/session")
+    assert stale.status_code == 200
+    assert stale.json() == {"user": None}
+    assert "mycare_session" in stale.headers.get("set-cookie", "")
+
+
 def test_account_deactivation_revokes_sessions_and_retains_records(test_context):
     client, db = test_context
     assert register(client).status_code == 200

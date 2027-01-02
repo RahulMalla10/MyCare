@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { api } from './shared/api'
@@ -52,8 +53,25 @@ describe('authenticated navigation', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: label }))
   }
 
+  it('checks for a session safely without calling the protected current-user endpoint', async () => {
+    const session = vi.spyOn(api, 'session').mockResolvedValue({ user: null })
+    const currentUser = vi.spyOn(api, 'me')
+
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/login']}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
+    expect(session).toHaveBeenCalledOnce()
+    expect(currentUser).not.toHaveBeenCalled()
+  })
+
   it('asks before discarding unsaved history edits', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({ user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' } })
+    vi.spyOn(api, 'session').mockResolvedValue({ user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' } })
     vi.spyOn(api, 'listDocuments').mockResolvedValue([])
     vi.spyOn(api, 'getProfile').mockResolvedValue(profile)
     vi.spyOn(api, 'listHistory').mockResolvedValue([])
@@ -84,7 +102,7 @@ describe('authenticated navigation', () => {
   })
 
   it('opens on home and shows account details with deactivation confirmation', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
     vi.spyOn(api, 'getProfile').mockResolvedValue({ ...profile, full_name: 'Maya Example' })
@@ -111,7 +129,7 @@ describe('authenticated navigation', () => {
   })
 
   it('keeps the calendar integrated into Home and expands it without adding navigation', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
 
@@ -138,7 +156,7 @@ describe('authenticated navigation', () => {
   })
 
   it('opens the expanded calendar from its direct URL', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
 
@@ -155,7 +173,7 @@ describe('authenticated navigation', () => {
   })
 
   it('collapses the sidebar and supports an Escape-dismissible mobile navigation drawer', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
 
@@ -183,7 +201,7 @@ describe('authenticated navigation', () => {
   })
 
   it('navigates to the dedicated medicines page', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
     vi.spyOn(api, 'listMedicines').mockResolvedValue({
@@ -205,7 +223,7 @@ describe('authenticated navigation', () => {
   })
 
   it('confirms before signing out', async () => {
-    vi.spyOn(api, 'me').mockResolvedValue({
+    vi.spyOn(api, 'session').mockResolvedValue({
       user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
     })
     const logout = vi.spyOn(api, 'logout').mockResolvedValue({ status: 'logged_out' })

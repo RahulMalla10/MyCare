@@ -94,9 +94,12 @@ function AppContent() {
   const sidebarRef = useRef<HTMLElement>(null)
   const mobileNavigationButtonRef = useRef<HTMLButtonElement>(null)
   const mobileNavigationWasOpen = useRef(false)
+  const sessionCheckStarted = useRef(false)
 
   useEffect(() => {
-    api.me()
+    if (sessionCheckStarted.current) return
+    sessionCheckStarted.current = true
+    api.session()
       .then((response) => setUser(response.user))
       .catch(() => setUser(null))
       .finally(() => setChecking(false))

@@ -91,8 +91,8 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
         <h1 id="auth-title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
         <p className="auth-description">
           {mode === 'login'
-            ? 'Sign in to review your health information. If you deactivated your account, use your existing password to reactivate it.'
-            : 'Set up a private account for your health records. If you deactivated an account with this email, sign in with its existing password to reactivate it.'}
+            ? 'Sign in to review your health information.'
+            : 'Set up a private account for your health records.'}
         </p>
 
         <form onSubmit={submit} noValidate>

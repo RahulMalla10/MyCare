@@ -141,7 +141,10 @@ def main() -> int:
     print(f"Stored documents: {storage_path}")
     print("The database will be recreated at the current Alembic migration head.")
     print("Seed PDFs, source code, .env, and local model files will be preserved.")
-    print("Stop the backend server before continuing.")
+    print(
+        "The idle backend can remain running and will reconnect after reset. "
+        "Do not send requests until the reset completes."
+    )
     if input('Type "RESET" to continue: ') != "RESET":
         print("Reset cancelled; no data was removed.")
         return 0

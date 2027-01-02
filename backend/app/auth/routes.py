@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from app.auth.schemas import AuthResponse, AuthUser, LoginRequest, RegisterRequest
+from app.auth.schemas import AuthResponse, AuthSessionResponse, AuthUser, LoginRequest, RegisterRequest
 from app.auth.service import get_authenticated_user, login, register, revoke_sessions, set_session_cookie
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
+from app.core.errors import ApiError
 
 router = APIRouter(prefix="/api/v1")
 
@@ -68,3 +69,26 @@ def current_account(
 ) -> AuthResponse:
     user = get_authenticated_user(request, db, settings)
     return AuthResponse(user=AuthUser(id=user.id, email=user.email, created_at=user.created_at))
+
+
+@router.get("/auth/session", response_model=AuthSessionResponse)
+def session_status(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AuthSessionResponse:
+    if not request.cookies.get(settings.session_cookie_name):
+        return AuthSessionResponse(user=None)
+
+    try:
+        user = get_authenticated_user(request, db, settings)
+    except ApiError as error:
+        if error.status_code != 401:
+            raise
+        response.delete_cookie(settings.session_cookie_name, path="/")
+        return AuthSessionResponse(user=None)
+
+    return AuthSessionResponse(
+        user=AuthUser(id=user.id, email=user.email, created_at=user.created_at)
+    )

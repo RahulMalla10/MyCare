@@ -26,3 +26,7 @@ class AuthUser(BaseModel):
 
 class AuthResponse(BaseModel):
     user: AuthUser
+
+
+class AuthSessionResponse(BaseModel):
+    user: AuthUser | None
