@@ -38,6 +38,105 @@
   line-height: 1.5;
 }
 
+.timeline-analysis-state {
+  display: grid;
+  gap: 12px;
+  max-width: 620px;
+  margin: 14px 0;
+  border: 1px solid var(--mycare-border);
+  border-radius: 14px;
+  background: var(--mycare-surface);
+  padding: 16px;
+  box-shadow: 0 8px 24px rgba(27, 52, 43, 0.06);
+}
+
+.timeline-analysis-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mycare-ink);
+  font-size: 14px;
+}
+
+.timeline-analysis-pulse {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  background: var(--mycare-accent);
+  box-shadow: 0 0 0 0 rgba(23, 107, 103, 0.35);
+  animation: analysis-pulse 1.8s ease-out infinite;
+}
+
+.timeline-analysis-progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: var(--mycare-accent-soft);
+}
+
+.timeline-analysis-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--mycare-accent-soft);
+}
+
+.timeline-analysis-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #176b67, #54a68b);
+  transition: width 400ms ease;
+}
+
+.timeline-analysis-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #176b67, #54a68b);
+}
+
+.timeline-analysis-indeterminate,
+.timeline-analysis-shimmer span {
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(100deg, var(--mycare-skeleton-start) 25%, var(--mycare-skeleton-mid) 43%, var(--mycare-skeleton-start) 62%);
+  background-size: 220% 100%;
+  animation: loading-shimmer 1.8s ease-in-out infinite;
+}
+
+.timeline-analysis-indeterminate {
+  height: 8px;
+}
+
+.timeline-analysis-indeterminate span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #176b67, #54a68b);
+  animation: analysis-indeterminate 2.4s ease-in-out infinite;
+}
+
+.timeline-analysis-shimmer {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 0.55fr;
+  gap: 8px;
+}
+
+.timeline-analysis-shimmer span {
+  height: 10px;
+}
+
+@keyframes analysis-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(23, 107, 103, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(23, 107, 103, 0); }
+}
+
+@keyframes analysis-indeterminate {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(130%); }
+  100% { transform: translateX(300%); }
+}
+
 .timeline-error {
   border-left: 3px solid var(--mycare-error);
   background: var(--mycare-error-surface);
@@ -71,8 +170,11 @@
 
 .timeline-section {
   margin: 28px 0;
-  border-top: 1px solid var(--mycare-border);
-  padding-top: 20px;
+  border: 1px solid var(--mycare-border);
+  border-radius: 16px;
+  background: var(--mycare-surface);
+  padding: 20px;
+  box-shadow: 0 7px 22px rgba(27, 52, 43, 0.045);
 }
 
 .timeline-section-heading {
@@ -247,9 +349,9 @@
 .timeline-chart-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #e5ebe8;
+  border: 1px solid var(--mycare-chart-grid);
   border-radius: 8px;
-  background: #fff;
+  background: var(--mycare-surface);
 }
 
 .timeline-chart svg {
@@ -257,14 +359,14 @@
 }
 
 .timeline-chart-gridline {
-  stroke: #e5ebe8;
+  stroke: var(--mycare-chart-grid);
   stroke-width: 1;
 }
 
 .timeline-chart-date,
 .timeline-chart-y-label,
 .timeline-chart-axis-label {
-  fill: #53645c;
+  fill: var(--mycare-chart-label);
   font-size: 12px;
 }
 
@@ -277,7 +379,7 @@
   gap: 4px;
   border-left: 3px solid var(--mycare-accent);
   border-radius: 4px;
-  background: #f3f7f5;
+  background: var(--mycare-surface-subtle);
   padding: 10px 12px;
   color: var(--mycare-text);
   font-size: 13px;
@@ -325,7 +427,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #e5ebe8;
+  border-top: 1px solid var(--mycare-chart-grid);
   padding-top: 10px;
 }
 
@@ -385,6 +487,11 @@
 }
 
 @media (max-width: 640px) {
+  .timeline-section {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
   .timeline-fact-card {
     grid-template-columns: 1fr;
   }

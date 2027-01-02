@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import { useConfirmation } from '../../shared/useConfirmation'
 import type {
   Habits,
@@ -150,7 +151,7 @@ export function MyHistoryPage({ onDirtyChange }: MyHistoryPageProps) {
   }
 
   if (loading) {
-    return <p className="history-status" role="status">Loading your health history…</p>
+    return <LoadingSkeleton label="Loading your health history" variant="rows" />
   }
 
   if (loadError || !data) {

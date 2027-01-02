@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import {
   buildHealthTimeline,
   buildLaboratoryTrends,
@@ -17,6 +18,7 @@ import { usePatientRecords } from '../../shared/usePatientRecords'
 import type {
   AnalyzedHealthResult,
   PatientDocumentAnalysis,
+  PatientDocumentAnalysisProgress,
   PatientRecordFact,
 } from '../../shared/api'
 import type { PortalSection } from '../dashboard/DashboardPage'
@@ -37,6 +39,26 @@ type TrendSeries = {
 
 type HealthTimelinePageProps = {
   onNavigate: (section: PortalSection) => void
+}
+
+function analysisProgressLabel(progress: PatientDocumentAnalysisProgress | null): string {
+  if (!progress) return 'Connecting to the local analyzer'
+  if (progress.stage === 'preparing_documents') {
+    return progress.total > 0
+      ? `Preparing document pages · ${progress.current} of ${progress.total}`
+      : 'Preparing document pages'
+  }
+  if (progress.stage === 'reading_chunks') {
+    return progress.total > 0
+      ? `Reading text chunks · ${Math.min(progress.current + 1, progress.total)} of ${progress.total}`
+      : 'Reading text chunks'
+  }
+  if (progress.stage === 'checking_sources') {
+    return progress.total > 0
+      ? `Checking extracted details · ${progress.current} of ${progress.total} chunks`
+      : 'Checking extracted details against their sources'
+  }
+  return 'Finishing verified results'
 }
 
 function FactSource({ fact }: { fact: PatientRecordFact }) {
@@ -368,17 +390,9 @@ export function HealthTimelinePage({ onNavigate }: HealthTimelinePageProps) {
   const [documentAnalysis, setDocumentAnalysis] = useState<PatientDocumentAnalysis | null>(null)
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [analysisError, setAnalysisError] = useState('')
-  const [analysisElapsedSeconds, setAnalysisElapsedSeconds] = useState(0)
+  const [analysisProgress, setAnalysisProgress] = useState<PatientDocumentAnalysisProgress | null>(null)
 
-  useEffect(() => {
-    if (!analysisLoading) return
-    const timer = window.setInterval(() => {
-      setAnalysisElapsedSeconds((seconds) => seconds + 1)
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [analysisLoading])
-
-  if (loading) return <p className="timeline-status" role="status">Loading your health timeline…</p>
+  if (loading) return <LoadingSkeleton label="Loading your health timeline" variant="dashboard" />
   if (error || !records) {
     return (
       <div className="timeline-error" role="alert">
@@ -390,11 +404,11 @@ export function HealthTimelinePage({ onNavigate }: HealthTimelinePageProps) {
 
   async function analyzeDocuments() {
     setAnalysisLoading(true)
-    setAnalysisElapsedSeconds(0)
+    setAnalysisProgress(null)
     setAnalysisError('')
     setDocumentAnalysis(null)
     try {
-      setDocumentAnalysis(await api.analyzePatientDocuments())
+      setDocumentAnalysis(await api.analyzePatientDocuments(setAnalysisProgress))
     } catch (analysisRequestError) {
       setAnalysisError(
         analysisRequestError instanceof Error
@@ -429,7 +443,7 @@ export function HealthTimelinePage({ onNavigate }: HealthTimelinePageProps) {
       <header className="timeline-heading">
         <p className="timeline-eyebrow">Your records</p>
         <h1>Health timeline</h1>
-        <p>Review dated facts and personal records with their source and date information. MyCare does not infer missing dates or interpret trends.</p>
+        <p>Dated results and records with source links. Missing dates and clinical meaning are not inferred.</p>
         <button type="button" className="timeline-button" onClick={() => onNavigate('visit')}>Prepare visit sheet</button>
         <button
           type="button"
@@ -437,12 +451,28 @@ export function HealthTimelinePage({ onNavigate }: HealthTimelinePageProps) {
           onClick={() => void analyzeDocuments()}
           disabled={analysisLoading || records.document_count === 0}
         >
-          {analysisLoading ? `Analyzing locally · ${analysisElapsedSeconds}s` : 'Analyze all uploaded documents'}
+          {analysisLoading ? 'Analyzing documents…' : 'Analyze all uploaded documents'}
         </button>
         {analysisLoading && (
-          <p className="timeline-status" role="status">
-            Scanning extracted pages with the local model. Large libraries can take longer.
-          </p>
+          <div className="timeline-analysis-state" role="status" aria-live="polite">
+            <div className="timeline-analysis-label">
+              <span className="timeline-analysis-pulse" aria-hidden="true" />
+              <strong>{analysisProgressLabel(analysisProgress)}</strong>
+            </div>
+            {analysisProgress && analysisProgress.total > 0 ? (
+              <progress
+                className="timeline-analysis-progress"
+                max={analysisProgress.total}
+                value={analysisProgress.stage === 'finalizing' ? analysisProgress.total : analysisProgress.current}
+                aria-label="Document analysis progress"
+              />
+            ) : (
+              <div className="timeline-analysis-indeterminate" aria-hidden="true"><span /></div>
+            )}
+            <div className="timeline-analysis-shimmer" aria-hidden="true">
+              <span /><span /><span />
+            </div>
+          </div>
         )}
         {analysisError && <p className="timeline-error" role="alert">{analysisError}</p>}
         {documentAnalysis && (
