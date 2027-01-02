@@ -347,6 +347,12 @@ export type PatientDocumentAnalysis = {
   unverified_result_count: number
 }
 
+export type PatientDocumentAnalysisProgress = {
+  stage: 'preparing_documents' | 'reading_chunks' | 'checking_sources' | 'finalizing'
+  current: number
+  total: number
+}
+
 export type AssistantSession = {
   id: number
   title: string
@@ -430,6 +436,124 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error(responseError(body))
   }
   return body as T
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value)
+}
+
+function isPatientDocumentAnalysis(value: unknown): value is PatientDocumentAnalysis {
+  return isRecord(value)
+    && isInteger(value.documents_scanned)
+    && isInteger(value.pages_scanned)
+    && Array.isArray(value.results)
+    && Array.isArray(value.incomplete_documents)
+    && isInteger(value.unverified_result_count)
+}
+
+function isAnalysisProgressStage(value: unknown): value is PatientDocumentAnalysisProgress['stage'] {
+  return value === 'preparing_documents'
+    || value === 'reading_chunks'
+    || value === 'checking_sources'
+    || value === 'finalizing'
+}
+
+async function analyzePatientDocuments(
+  onProgress?: (progress: PatientDocumentAnalysisProgress) => void,
+): Promise<PatientDocumentAnalysis> {
+  let response: Response
+  try {
+    response = await fetch('/api/v1/patient-records/analyze-documents/progress', {
+      method: 'POST',
+      headers: { 'X-MyCare-Request': '1' },
+      credentials: 'include',
+    })
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("MyCare couldn't reach the server. Check your connection and try again.")
+    }
+    throw error
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(responseError(body))
+  }
+  if (!response.body) {
+    throw new Error('The document analysis progress stream is unavailable.')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let result: PatientDocumentAnalysis | null = null
+
+  function consumeEvent(block: string) {
+    const data = block
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n')
+    if (!data) return
+
+    const event: unknown = JSON.parse(data)
+    if (!isRecord(event) || typeof event.type !== 'string') {
+      throw new Error('The document analysis stream returned an invalid event.')
+    }
+    if (event.type === 'progress') {
+      if (
+        !isAnalysisProgressStage(event.stage)
+        || !isInteger(event.current)
+        || !isInteger(event.total)
+      ) {
+        throw new Error('The document analysis stream returned invalid progress.')
+      }
+      onProgress?.({
+        stage: event.stage,
+        current: event.current,
+        total: event.total,
+      })
+      return
+    }
+    if (event.type === 'result') {
+      if (!isPatientDocumentAnalysis(event.data)) {
+        throw new Error('The document analysis stream returned an invalid result.')
+      }
+      result = event.data
+      return
+    }
+    if (event.type === 'error' && typeof event.message === 'string') {
+      throw new Error(event.message)
+    }
+    throw new Error('The document analysis stream returned an unknown event.')
+  }
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      buffer = buffer.replace(/\r\n/g, '\n')
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        consumeEvent(buffer.slice(0, boundary))
+        buffer = buffer.slice(boundary + 2)
+        boundary = buffer.indexOf('\n\n')
+      }
+      if (done) break
+    }
+    if (buffer.trim()) consumeEvent(buffer)
+  } finally {
+    reader.releaseLock()
+  }
+
+  if (!result) {
+    throw new Error('Document analysis ended before results were returned.')
+  }
+  return result
 }
 
 export const api = {
@@ -549,10 +673,7 @@ export const api = {
     }),
   listDoctorVisits: () => request<DoctorVisit[]>('/api/v1/doctor-visits'),
   patientRecords: () => request<PatientRecords>('/api/v1/patient-records'),
-  analyzePatientDocuments: () =>
-    request<PatientDocumentAnalysis>('/api/v1/patient-records/analyze-documents', {
-      method: 'POST',
-    }),
+  analyzePatientDocuments,
   createDoctorVisit: (visit: DoctorVisitInput) =>
     request<DoctorVisit>('/api/v1/doctor-visits', {
       method: 'POST',
