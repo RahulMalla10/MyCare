@@ -107,6 +107,21 @@
   color: #78430c;
 }
 
+:root[data-theme="dark"] .medicine-status {
+  border: 1px solid var(--mycare-border-strong);
+  background: #000000;
+  color: var(--mycare-success);
+}
+
+:root[data-theme="dark"] .medicine-status-historical {
+  color: var(--mycare-muted);
+}
+
+:root[data-theme="dark"] .medicine-status-discontinued,
+:root[data-theme="dark"] .medicine-status-uncertain {
+  color: var(--mycare-warning-text);
+}
+
 .medicine-current-record > p,
 .medicine-status-evidence p,
 .medicine-confirmation p,
@@ -114,7 +129,7 @@
 .medicine-history li p,
 .medicine-check-result p {
   margin: 6px 0;
-  color: #384a43;
+  color: var(--mycare-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -143,32 +158,32 @@
 .medicine-status-evidence,
 .medicine-patient-reports {
   margin-top: 14px;
-  border-top: 1px solid #e5ebe8;
+  border-top: 1px solid var(--mycare-border);
   padding-top: 10px;
 }
 
 .medicine-confirmation {
   margin-top: 14px;
-  border-left: 3px solid #a26b18;
-  background: #fff8ea;
+  border-left: 3px solid var(--mycare-warning);
+  background: var(--mycare-warning-surface);
   padding: 11px 13px;
-  color: #68420d;
+  color: var(--mycare-warning-text);
   line-height: 1.5;
 }
 
 .medicine-confirmation p {
-  color: #68420d;
+  color: var(--mycare-warning-text);
 }
 
 .medicine-history {
   margin-top: 16px;
-  border-top: 1px solid #e5ebe8;
+  border-top: 1px solid var(--mycare-border);
   padding-top: 12px;
 }
 
 .medicine-history summary {
   min-height: 32px;
-  color: #245b49;
+  color: var(--mycare-accent-hover);
   font-weight: 700;
   cursor: pointer;
 }
@@ -193,7 +208,7 @@
   gap: 10px;
   margin: 12px 0;
   padding-left: 22px;
-  color: #384a43;
+  color: var(--mycare-text);
   line-height: 1.5;
 }
 
@@ -207,9 +222,9 @@
 
 .medicine-mention-list > li {
   min-width: 0;
-  border: 1px solid #e4d9bd;
+  border: 1px solid var(--mycare-warning-border);
   border-radius: 10px;
-  background: #fffdf8;
+  background: var(--mycare-surface);
   padding: 14px;
 }
 
@@ -228,8 +243,8 @@
 
 .medicine-mention-heading span {
   border-radius: 20px;
-  background: #fff0cf;
-  color: #68420d;
+  background: var(--mycare-warning-surface);
+  color: var(--mycare-warning-text);
   padding: 4px 9px;
   font-size: 12px;
   font-weight: 700;
@@ -237,16 +252,16 @@
 
 .medicine-mention-excerpt {
   margin: 10px 0;
-  color: #384a43;
+  color: var(--mycare-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .medicine-mention-safety {
   margin: 12px 0;
-  border-left: 3px solid #a6752d;
-  background: #fff8ea;
-  color: #68420d;
+  border-left: 3px solid var(--mycare-warning);
+  background: var(--mycare-warning-surface);
+  color: var(--mycare-warning-text);
   padding: 9px 12px;
   font-size: 13px;
   line-height: 1.5;
@@ -254,9 +269,9 @@
 
 .medicine-reminder-suggestion {
   margin-top: 14px;
-  border: 1px solid #d6e2db;
+  border: 1px solid var(--mycare-border);
   border-radius: 9px;
-  background: #f6faf7;
+  background: var(--mycare-surface-subtle);
   padding: 13px;
 }
 
@@ -270,7 +285,7 @@
   margin: 9px 0;
   border-left: 3px solid var(--mycare-accent);
   padding-left: 11px;
-  color: #384a43;
+  color: var(--mycare-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -376,9 +391,9 @@
 
 .medicine-check-result {
   margin-top: 16px;
-  border: 1px solid #c9d8d0;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 10px;
-  background: #f5f9f6;
+  background: var(--mycare-surface-subtle);
   padding: 14px;
 }
 
@@ -390,7 +405,7 @@
 
 .medicines-error {
   border-left: 3px solid var(--mycare-error);
-  background: #fdecea;
+  background: var(--mycare-error-surface);
   color: var(--mycare-error-dark);
   padding: 12px 14px;
   line-height: 1.5;

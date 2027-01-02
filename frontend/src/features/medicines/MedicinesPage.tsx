@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import type {
   DocumentMedicine,
   MedicineListResponse,
@@ -353,7 +354,7 @@ export function MedicinesPage() {
     }
   }
 
-  if (loading) return <p className="medicines-status" role="status">Loading medicine records…</p>
+  if (loading) return <LoadingSkeleton label="Loading medicine records" variant="rows" />
   if (error || !data) {
     return (
       <div className="medicines-error" role="alert">

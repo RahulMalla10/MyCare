@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, SyntheticEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import type {
   CalendarEvent,
   CalendarEventInput,
@@ -522,7 +523,7 @@ export function CalendarPage({
             {onReturnHome && <button type="button" className="calendar-secondary-button" onClick={onReturnHome}>Return to overview</button>}
           </div>
         )}
-        <p className="calendar-status" role="status">Loading your calendar…</p>
+        <LoadingSkeleton label="Loading your calendar" variant="rows" />
       </section>
     )
   }
@@ -634,7 +635,7 @@ export function CalendarPage({
             <button type="button" className="calendar-icon-button" aria-label="Add item for selected day" onClick={() => openNew('task')}>+</button>
           </header>
 
-          {loading && <p className="calendar-inline-status" role="status">Refreshing calendar…</p>}
+          {loading && <LoadingSkeleton label="Refreshing calendar" variant="compact" />}
           {error && <p className="calendar-error-text" role="alert">{error}</p>}
           {mutationError && <p className="calendar-error-text" role="alert">{mutationError}</p>}
           {notice && <p className="calendar-success" role="status" aria-live="polite">{notice}</p>}
