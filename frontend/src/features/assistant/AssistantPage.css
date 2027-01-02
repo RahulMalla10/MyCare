@@ -158,8 +158,8 @@
 }
 
 .assistant-message.verification_failed {
-  border-color: #b78523;
-  background: #fff9e9;
+  border-color: var(--mycare-warning);
+  background: var(--mycare-warning-surface);
 }
 
 .assistant-message > p {
@@ -288,9 +288,9 @@
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  border: 1px solid #c7ded2;
+  border: 1px solid var(--mycare-border);
   border-radius: 9px;
-  background: #f3f8f5;
+  background: var(--mycare-surface-subtle);
   padding: 7px 9px;
 }
 
@@ -303,7 +303,7 @@
 
 .assistant-attachments li small {
   margin-top: 3px;
-  color: #7a4f08;
+  color: var(--mycare-warning-text);
 }
 
 .assistant-attachments li button {
@@ -320,7 +320,7 @@
 }
 
 .assistant-attachments li button:hover {
-  background: #e1ece6;
+  background: var(--mycare-accent-soft);
   color: var(--mycare-ink);
 }
 
@@ -340,7 +340,7 @@
 
 .assistant-upload-results .upload-failure {
   border-color: var(--mycare-error);
-  background: #fdecea;
+  background: var(--mycare-error-surface);
   color: var(--mycare-error-dark);
 }
 

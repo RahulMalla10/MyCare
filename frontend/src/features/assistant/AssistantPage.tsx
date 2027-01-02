@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import type { AssistantMessage, AssistantSession, DocumentListItem } from '../../shared/api'
 import { useConfirmation } from '../../shared/useConfirmation'
 import { uploadDocumentsWithConfirmation } from '../../shared/uploadDocuments'
@@ -189,7 +190,7 @@ export function AssistantPage() {
             New conversation
           </button>
           {loading && sessions.length === 0 ? (
-            <p className="assistant-muted" role="status">Loading conversations…</p>
+            <LoadingSkeleton label="Loading conversations" variant="compact" />
           ) : sessions.length === 0 ? (
             <p className="assistant-muted">Your conversations will appear here.</p>
           ) : (
@@ -213,7 +214,7 @@ export function AssistantPage() {
         <section className="assistant-conversation" aria-label="Ask a health records question">
           {error && <p className="assistant-error" role="alert">{error}</p>}
           {loading && sessionId !== null ? (
-            <p className="assistant-muted" role="status">Loading conversation…</p>
+            <LoadingSkeleton label="Loading conversation" variant="rows" />
           ) : messages.length === 0 ? (
             <div className="assistant-empty">
               <h2>What would you like to understand?</h2>
