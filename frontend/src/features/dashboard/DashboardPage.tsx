@@ -1,5 +1,6 @@
 import { api } from '../../shared/api'
 import type { PatientRecordFact } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import { CalendarPage } from '../calendar/CalendarPage'
 import {
   buildHealthTimeline,
@@ -17,6 +18,31 @@ import type { TimelineItem } from '../../shared/patientRecords'
 import './DashboardPage.css'
 
 export type PortalSection = 'documents' | 'history' | 'medicines' | 'assistant' | 'timeline' | 'visit' | 'calendar'
+
+type DashboardLink = {
+  section: Exclude<PortalSection, 'calendar'>
+  title: string
+  description: string
+  action: string
+  icon: string
+}
+
+const DASHBOARD_LINKS: DashboardLink[] = [
+  { section: 'documents', title: 'My documents', description: 'Upload and review files.', action: 'Open documents', icon: 'M6 3h8l4 4v14H6z M14 3v5h5 M9 12h6 M9 16h6' },
+  { section: 'history', title: 'My history', description: 'Manage your health details.', action: 'Open history', icon: 'M3 12a9 9 0 1 0 2.64-6.36L3 8 M3 3v5h5 M12 7v5l3 2' },
+  { section: 'medicines', title: 'My medicines', description: 'Review medicine records.', action: 'Open medicines', icon: 'M5.5 18.5a4 4 0 0 1 0-5.66l7.34-7.34a4 4 0 0 1 5.66 5.66l-7.34 7.34a4 4 0 0 1-5.66 0Z M9 10l5 5' },
+  { section: 'timeline', title: 'Health timeline', description: 'See results and changes over time.', action: 'Open timeline', icon: 'M4 19h16 M6 16l4-4 3 2 5-7' },
+  { section: 'visit', title: 'Visit sheet', description: 'Prepare a summary for a visit.', action: 'Prepare visit sheet', icon: 'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4' },
+  { section: 'assistant', title: 'Ask MyCare', description: 'Ask questions with source links.', action: 'Ask a question', icon: 'M4 5h16v12H8l-4 4z M8 9h8 M8 13h6' },
+]
+
+function DashboardIcon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={path} />
+    </svg>
+  )
+}
 
 type DashboardPageProps = {
   onNavigate: (section: PortalSection) => void
@@ -81,7 +107,7 @@ function DashboardHeading() {
     <header className="dashboard-heading">
       <p className="dashboard-eyebrow">Welcome to MyCare</p>
       <h1>Your health, in one place.</h1>
-      <p>Keep your records organized and prepare for conversations with your care team.</p>
+      <p>Your documents, history, results, and next steps.</p>
     </header>
   )
 }
@@ -89,7 +115,7 @@ function DashboardHeading() {
 function DashboardRecords({ onNavigate }: Pick<DashboardPageProps, 'onNavigate'>) {
   const { records, loading, error, retry } = usePatientRecords()
 
-  if (loading) return <p className="dashboard-status" role="status">Loading your health dashboard…</p>
+  if (loading) return <LoadingSkeleton label="Loading your health dashboard" variant="dashboard" />
   if (error || !records) {
     return (
       <div className="dashboard-error" role="alert">
@@ -177,39 +203,22 @@ function DashboardRecords({ onNavigate }: Pick<DashboardPageProps, 'onNavigate'>
       <section className="dashboard-section" aria-labelledby="dashboard-links-title">
         <div className="dashboard-section-heading">
           <h2 id="dashboard-links-title">Your records</h2>
-          <p>Open a section to review or update your information.</p>
         </div>
         <div className="dashboard-cards">
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('documents')}>
-            <strong>My documents</strong>
-            <span>Upload and review your medical files.</span>
-            <span className="dashboard-card-link">Open documents</span>
-          </button>
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('history')}>
-            <strong>My history</strong>
-            <span>Manage personal details, history, and appointments.</span>
-            <span className="dashboard-card-link">Open history</span>
-          </button>
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('medicines')}>
-            <strong>My medicines</strong>
-            <span>Review dated records and patient-reported medicines.</span>
-            <span className="dashboard-card-link">Open medicines</span>
-          </button>
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('timeline')}>
-            <strong>Health timeline</strong>
-            <span>Review dated facts, lab results, measurements, and visits.</span>
-            <span className="dashboard-card-link">Open timeline</span>
-          </button>
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('visit')}>
-            <strong>Visit sheet</strong>
-            <span>Prepare a printable, source-linked summary for a visit.</span>
-            <span className="dashboard-card-link">Prepare visit sheet</span>
-          </button>
-          <button type="button" className="dashboard-card" onClick={() => onNavigate('assistant')}>
-            <strong>Ask MyCare</strong>
-            <span>Ask about your records and see the sources.</span>
-            <span className="dashboard-card-link">Ask a question</span>
-          </button>
+          {DASHBOARD_LINKS.map((link) => (
+            <button
+              type="button"
+              className="dashboard-card"
+              data-section={link.section}
+              onClick={() => onNavigate(link.section)}
+              key={link.section}
+            >
+              <span className="dashboard-card-icon"><DashboardIcon path={link.icon} /></span>
+              <strong>{link.title}</strong>
+              <span>{link.description}</span>
+              <span className="dashboard-card-link">{link.action}<span aria-hidden="true"> →</span></span>
+            </button>
+          ))}
         </div>
       </section>
 
