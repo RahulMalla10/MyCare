@@ -19,6 +19,12 @@ function formatDate(value: string | null): string {
   return year && month && day ? new Date(year, month - 1, day).toLocaleDateString() : value
 }
 
+function sourceLabel(source: AssistantMessage['sources'][number]): string {
+  return source.label.trim() || (
+    source.document_id !== null ? `Document ${source.document_id}` : 'Patient-entered record'
+  )
+}
+
 function statusLabel(message: AssistantMessage): string {
   switch (message.verification_status) {
     case 'urgent_notice': return 'Urgent notice'
@@ -176,8 +182,8 @@ export function AssistantPage() {
       <header className="assistant-heading">
         <div>
           <p className="history-eyebrow">Ask MyCare</p>
-          <h1>Understand your records</h1>
-          <p>Answers use your saved records and show where each detail came from.</p>
+          <h1>Ask MyCare</h1>
+          <p>Ask general questions or get help understanding your saved health records.</p>
         </div>
         <button type="button" className="assistant-clear-button" onClick={() => void clearConversations()} disabled={!sessions.length}>
           Clear history
@@ -217,8 +223,8 @@ export function AssistantPage() {
             <LoadingSkeleton label="Loading conversation" variant="rows" />
           ) : messages.length === 0 ? (
             <div className="assistant-empty">
-              <h2>What would you like to understand?</h2>
-              <p>Ask about something in your documents or personal health history.</p>
+              <h2>What can I help with?</h2>
+              <p>Ask a general question or ask about your documents and health history.</p>
             </div>
           ) : (
             <ol className="assistant-messages" aria-live="polite">
@@ -234,7 +240,7 @@ export function AssistantPage() {
                       <ul>
                         {message.sources.map((source) => (
                           <li key={source.citation_id}>
-                            <strong>[{source.citation_id}] {source.label}</strong>
+                            <strong>[{source.citation_id}] {sourceLabel(source)}</strong>
                             {source.source_date && <span> · {formatDate(source.source_date)}</span>}
                             {source.page_no !== null && <span> · Page {source.page_no}</span>}
                             <p>{source.excerpt}</p>
@@ -272,7 +278,7 @@ export function AssistantPage() {
                 />
               </label>
               <button type="submit" className="primary-button" disabled={sending || uploadingFiles || !question.trim()}>
-                {sending ? 'Checking your records…' : uploadingFiles ? 'Uploading…' : 'Ask MyCare'}
+                {sending ? 'Thinking…' : uploadingFiles ? 'Uploading…' : 'Ask MyCare'}
               </button>
             </div>
           </form>

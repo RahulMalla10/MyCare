@@ -22,8 +22,11 @@ _DATE_TEXT_REVERSED = re.compile(
 )
 _NUMBER = re.compile(
     r"(?<![\w.])(\d[\d,]*(?:\.\d+)?(?:/\d+(?:\.\d+)?)?)\s*(?:\([HL]\)\s*)?"
-    r"(mg/dL|mmol/L|mmHg|micrograms?|mcg|μg|µg|milligrams?|mg|kilograms?|kg|grams?|g|"
-    r"milliliters?|millilitres?|mL|ml|liters?|litres?|L|cm|mm|%|days?|weeks?|months?|years?)?"
+    r"(mmol/mol|mmol/L|mmHg|mg/dL|mg/L|g/dL|g/L|μmol/L|µmol/L|mEq/L|mIU/L|"
+    r"μIU/mL|µIU/mL|IU/L|U/L|ng/mL|ng/dL|pg/mL|pg|fL|10\^?\d+/L|x10\^?\d+/L|"
+    r"cells?/(?:μL|µL|uL)|micrograms?|mcg|μg|µg|milligrams?|mg|kilograms?|kg|"
+    r"grams?|g|milliliters?|millilitres?|mL|ml|liters?|litres?|L|cm|mm|%|"
+    r"days?|weeks?|months?|years?)?"
     r"(?=\s|[.,;!?)]|$)",
     re.IGNORECASE,
 )

@@ -50,6 +50,9 @@ def collect_whole_corpus(db: Session, patient_id: int) -> list[Evidence]:
         text = page.text.strip()
         if not text:
             continue
+        label = (document.title or "").strip() or (
+            (document.original_filename or "").strip() or f"Document {document.id}"
+        )
         evidence.append(
             Evidence(
                 citation_id=f"E{len(evidence) + 1:03d}",
@@ -58,7 +61,7 @@ def collect_whole_corpus(db: Session, patient_id: int) -> list[Evidence]:
                 page_no=page.page_no,
                 patient_entry_type=None,
                 patient_entry_id=None,
-                label=document.title or document.original_filename,
+                label=label,
                 excerpt=text[:1200],
                 text=text,
                 source_date=document.document_date,

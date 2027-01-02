@@ -1,5 +1,7 @@
+from datetime import date
+
 from app.assistant.guard import verify_answer
-from app.assistant.lab_safety import lab_report_answer
+from app.assistant.lab_safety import lab_measurement_answer, lab_report_answer
 from app.assistant.retrieval import Evidence
 from app.assistant.urgent import URGENT_NOTICE, contains_urgent_symptom
 
@@ -60,6 +62,100 @@ def test_answer_guard_rejects_unsupported_values_unknown_sources_and_medicine_ad
     assert "number or unit" in (unsupported.reason or "")
     assert unknown.verified is False
     assert advice.verified is False
+
+
+def test_answer_guard_rejects_an_unsupported_laboratory_unit():
+    sources = evidence("Tacrolimus (T0 level): 5.4 ng/mL.")
+
+    result = verify_answer("Tacrolimus was 5.4 mg/dL. [E001]", sources)
+
+    assert result.verified is False
+    assert "number or unit" in (result.reason or "")
+
+
+def test_lab_measurement_lookup_merges_duplicate_sources_for_one_result():
+    sources = [
+        Evidence(
+            citation_id=f"E00{index}",
+            source_type="DOCUMENT_EXTRACTED",
+            document_id=index,
+            page_no=1,
+            patient_entry_type=None,
+            patient_entry_id=None,
+            label=f"Lab report {index}",
+            excerpt="",
+            text="Fasting glucose 162 (H) mg/dL 70 - 99",
+            source_date=date(2026, 2, 10),
+        )
+        for index in (1, 2)
+    ]
+
+    answer, used_sources = lab_measurement_answer(
+        "What's my glucose level?",
+        sources,
+    )
+
+    assert answer.count("Fasting glucose:") == 1
+    assert "[E001] [E002]" in answer
+    assert used_sources == sources
+    assert verify_answer(answer, sources).verified
+
+    tacrolimus_source = evidence("Tacrolimus (T0 level): 5.4 ng/mL.")
+    assert lab_measurement_answer("What's my tacrolimus dose?", tacrolimus_source) is None
+    assert lab_measurement_answer(
+        "What does my tacrolimus level mean?",
+        tacrolimus_source,
+    ) is None
+
+
+def test_lab_measurement_lookup_ignores_number_after_qualitative_range_label():
+    source = evidence(
+        "Glucose F 108 mg/dL 60 - 110\n"
+        "Glucose Nil mg/dL <50 = Normal,: 50"
+    )
+
+    answer, used_sources = lab_measurement_answer(
+        "What's my glucose level?",
+        source,
+    )
+
+    assert answer.count("Glucose F:") == 1
+    assert "108 mg/dL" in answer
+    assert "Glucose Nil" not in answer
+    assert "50" not in answer
+    assert used_sources == source
+
+
+def test_lab_range_follow_up_answers_safely_in_plain_language():
+    source = evidence("Glucose F 108 mg/dL 60 - 110")
+
+    answer, used_sources = lab_measurement_answer(
+        "Is it safe range?",
+        source,
+        context_question="What's my glucose level?",
+    )
+
+    assert answer.startswith("By the range printed in your report, yes:")
+    assert "108 mg/dL" in answer
+    assert "60 - 110" in answer
+    assert "not a personalized guarantee of safety" in answer
+    assert used_sources == source
+    assert verify_answer(answer, source).verified
+
+
+def test_lab_range_follow_up_does_not_call_above_range_result_safe():
+    source = evidence("Glucose F 150 mg/dL 60 - 110")
+
+    answer, used_sources = lab_measurement_answer(
+        "Is it safe range?",
+        source,
+        context_question="What's my glucose level?",
+    )
+
+    assert answer.startswith("No: Glucose F at 150 mg/dL is above")
+    assert "does not by itself determine personal safety" in answer
+    assert used_sources == source
+    assert verify_answer(answer, source).verified
 
 
 def test_lab_summary_does_not_treat_a_previous_high_result_as_current():

@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     assistant_url: str = "http://127.0.0.1:8081"
     assistant_api_key: SecretStr | None = None
     assistant_context_size: int = 8192
-    assistant_max_output_tokens: int = 350
+    assistant_max_output_tokens: int = 1200
     assistant_auto_start: bool = True
     assistant_server_executable: str = "llama-server"
     assistant_model_path: Path = ROOT / "models" / "Qwen3.5-4B-Q4_K_M.gguf"

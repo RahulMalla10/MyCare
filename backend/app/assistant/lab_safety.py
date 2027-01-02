@@ -1,6 +1,7 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from app.assistant.retrieval import Evidence
@@ -68,6 +69,107 @@ _RECOMMENDATION_LINE = re.compile(
     r"repeat|recheck|consult|refer(?:red|ral)?)\b",
     re.IGNORECASE,
 )
+_RANGE_OPERATOR_BEFORE_VALUE = re.compile(
+    r"\(?\s*(?:<=|>=|<|>|≤|≥|below|above|under|over)\s*:?\s*$",
+    re.IGNORECASE,
+)
+_QUALITATIVE_RESULT_LABEL = re.compile(
+    r"(?:=|:)\s*(?:normal|nil|negative|positive|trace|absent|present|"
+    r"not detected|detected)\b",
+    re.IGNORECASE,
+)
+_MEASUREMENT_LOOKUP = re.compile(
+    r"\b(?:level|levels|result|results|value|values|reading|readings|measurement|"
+    r"measurements|concentration|measured|range|normal|abnormal|high|low|flagged|"
+    r"elevated)\b",
+    re.IGNORECASE,
+)
+_RANGE_CHECK_QUESTION = re.compile(
+    r"\b(?:is|are|was|were|does|do)\b.{0,80}\b(?:safe|normal|abnormal|high|low)\b|"
+    r"\b(?:in|inside|within|out\s+of|outside)\s+(?:the\s+)?"
+    r"(?:printed\s+|normal\s+|safe\s+)?range\b|"
+    r"\b(?:safe|normal|abnormal)\s+range\b",
+    re.IGNORECASE,
+)
+_PERSONAL_RESULT_REFERENCE = re.compile(r"\b(?:my|our|personal|recorded)\b", re.IGNORECASE)
+_CONTEXT_REFERENCE = re.compile(r"\b(?:it|that|this|those|these|same|one)\b", re.IGNORECASE)
+_MEDICINE_LOOKUP = re.compile(
+    r"\b(?:medicine|medication|drug|dose|dosage|strength|prescription|tablet|capsule|"
+    r"take|taking|stopped|start|stop|restart|change|increase|decrease)\b",
+    re.IGNORECASE,
+)
+_INTERPRETATION_REQUEST = re.compile(
+    r"\b(?:why|cause|causes|explain|explanation|mean|means|suggest|interpret|"
+    r"advice|recommend|recommendation)\b|"
+    r"\bwhat\s+(?:can|should)\s+i\s+do\b",
+    re.IGNORECASE,
+)
+_QUERY_STOP_WORDS = {
+    "a",
+    "about",
+    "an",
+    "and",
+    "are",
+    "be",
+    "below",
+    "can",
+    "current",
+    "did",
+    "do",
+    "does",
+    "elevated",
+    "find",
+    "for",
+    "from",
+    "give",
+    "high",
+    "in",
+    "is",
+    "latest",
+    "level",
+    "levels",
+    "low",
+    "me",
+    "measurement",
+    "measurements",
+    "my",
+    "normal",
+    "of",
+    "on",
+    "or",
+    "our",
+    "please",
+    "range",
+    "ranges",
+    "reading",
+    "readings",
+    "recorded",
+    "report",
+    "reports",
+    "result",
+    "results",
+    "show",
+    "s",
+    "safe",
+    "the",
+    "their",
+    "them",
+    "these",
+    "this",
+    "those",
+    "to",
+    "value",
+    "values",
+    "was",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "with",
+    "you",
+    "your",
+}
 
 
 @dataclass(frozen=True)
@@ -155,6 +257,14 @@ def _finding_from_line(source: Evidence, raw_line: str) -> _LabFinding | None:
             continue
         if _ANALYTE_NUMBER_SUFFIX.match(line[match.start():]):
             continue
+        prefix = line[:match.start()]
+        if _REFERENCE_RANGE.search(prefix) and _QUALITATIVE_RESULT_LABEL.search(prefix):
+            continue
+        operator_match = _RANGE_OPERATOR_BEFORE_VALUE.search(prefix)
+        if operator_match:
+            previous_token = prefix[:operator_match.start()].strip().rsplit(None, maxsplit=1)
+            if previous_token and _UNIT.match(previous_token[-1]):
+                continue
         candidate_name = _DATE_TOKEN.sub(" ", line[:match.start()])
         candidate_name = re.sub(r"\s+", " ", candidate_name.strip(" \t|:*-"))
         candidate_name = re.sub(
@@ -210,6 +320,160 @@ def _finding_from_line(source: Evidence, raw_line: str) -> _LabFinding | None:
         reference_range=range_text,
         status=status,
     )
+
+
+def _query_analyte_terms(question: str) -> set[str]:
+    return {
+        token
+        for token in re.findall(r"\b[a-z0-9]+\b", question.casefold())
+        if not token.isdigit() and token not in _QUERY_STOP_WORDS
+    }
+
+
+def lab_measurement_answer(
+    question: str,
+    evidence: Sequence[Evidence],
+    *,
+    context_question: str | None = None,
+) -> tuple[str, list[Evidence]] | None:
+    if _MEDICINE_LOOKUP.search(question) or _INTERPRETATION_REQUEST.search(question):
+        return None
+    if not (
+        _MEASUREMENT_LOOKUP.search(question)
+        or _PERSONAL_RESULT_REFERENCE.search(question)
+    ):
+        return None
+
+    query_terms = _query_analyte_terms(question)
+    if context_question and _CONTEXT_REFERENCE.search(question):
+        query_terms = _query_analyte_terms(context_question) or query_terms
+    if not query_terms:
+        return None
+    specific_terms = {
+        term for term in query_terms if not re.fullmatch(r"[a-z]\d+", term)
+    } or query_terms
+
+    groups: dict[
+        tuple[str, str, str | None, str | None, date | None],
+        tuple[_LabFinding, list[Evidence]],
+    ] = {}
+    for source in evidence:
+        if source.source_type != "DOCUMENT_EXTRACTED":
+            continue
+        for raw_line in source.text.splitlines():
+            finding = _finding_from_line(source, raw_line)
+            if finding is None:
+                continue
+            finding_terms = _query_analyte_terms(finding.name)
+            if not specific_terms.intersection(finding_terms):
+                continue
+
+            identity = (
+                re.sub(r"\s+", " ", finding.name.casefold()),
+                finding.value.casefold(),
+                finding.reference_range,
+                finding.status,
+                source.source_date,
+            )
+            if identity not in groups:
+                groups[identity] = (finding, [])
+            matched_sources = groups[identity][1]
+            if all(item.citation_id != source.citation_id for item in matched_sources):
+                matched_sources.append(source)
+
+    if not groups:
+        return None
+
+    status_labels = {
+        "above": "above the printed range or flagged high",
+        "below": "below the printed range or flagged low",
+        "within": "within the printed range",
+        "outside": "outside the printed range",
+        "conflict": "the report's flag conflicts with its printed range",
+    }
+    findings = sorted(
+        groups.values(),
+        key=lambda group: (
+            group[0].source.source_date is not None,
+            group[0].source.source_date or date.min,
+        ),
+        reverse=True,
+    )
+    if _RANGE_CHECK_QUESTION.search(question):
+        if len(findings) == 1:
+            finding, sources = findings[0]
+            citations = " ".join(f"[{item.citation_id}]" for item in sources)
+            if finding.status == "within" and finding.reference_range:
+                answer = (
+                    f"By the range printed in your report, yes: {finding.name} at "
+                    f"{finding.value} is within {finding.reference_range} {citations}.\n"
+                    "That means the recorded value falls inside the lab's stated "
+                    f"reference limits {citations}. "
+                    "A reference range is a comparison guide, not a "
+                    f"personalized guarantee of safety {citations}."
+                )
+            elif finding.status in {"above", "below", "outside"}:
+                status_label = {
+                    "above": "above",
+                    "below": "below",
+                    "outside": "outside",
+                }[finding.status]
+                range_details = (
+                    f" ({finding.reference_range})" if finding.reference_range else ""
+                )
+                answer = (
+                    f"No: {finding.name} at {finding.value} is {status_label} the "
+                    f"report's printed range{range_details} {citations}.\n"
+                    "This describes the comparison with the lab's range; it does not "
+                    f"by itself determine personal safety {citations}."
+                )
+            elif finding.status == "conflict":
+                answer = (
+                    f"I can't reliably say whether {finding.name} is in range because "
+                    f"the report's flag conflicts with its printed range {citations}."
+                )
+            else:
+                answer = (
+                    f"I can't tell whether {finding.name} is in range because this "
+                    f"record does not provide a usable printed range {citations}."
+                )
+            return answer, sources
+
+        lines = ["Here is how each matching result compares with its report:"]
+        used_sources: dict[str, Evidence] = {}
+        for finding, sources in findings:
+            citations = " ".join(f"[{item.citation_id}]" for item in sources)
+            if finding.status == "within":
+                comparison = f"within the printed range ({finding.reference_range})"
+            elif finding.status in {"above", "below", "outside"}:
+                comparison = f"{finding.status} the printed range ({finding.reference_range})"
+            elif finding.status == "conflict":
+                comparison = "unclear because the report's flag conflicts with its range"
+            else:
+                comparison = "not classifiable because no usable printed range is shown"
+            lines.append(
+                f"- {finding.name}: {finding.value}, {comparison} {citations}"
+            )
+            used_sources.update((item.citation_id, item) for item in sources)
+        return "\n".join(lines), list(used_sources.values())
+
+    lines = ["Recorded result(s):"]
+    used_sources: dict[str, Evidence] = {}
+    for finding, sources in findings:
+        details = [f"{finding.name}: {finding.value}"]
+        if finding.reference_range:
+            details.append(f"printed range {finding.reference_range}")
+        if finding.status:
+            details.append(status_labels[finding.status])
+        if finding.source.source_date:
+            details.append(
+                f"document date {finding.source.source_date.isoformat()}"
+            )
+        citations = " ".join(f"[{item.citation_id}]" for item in sources)
+        lines.append(f"- {'; '.join(details)} {citations}")
+        used_sources.update((item.citation_id, item) for item in sources)
+
+    return "\n".join(lines), list(used_sources.values())
 
 
 def _report_recommendations(source: Evidence) -> list[str]:
