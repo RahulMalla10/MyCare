@@ -94,23 +94,14 @@ To enable Ask MyCare, generate a local-only key if `.env` has no non-empty `ASSI
 grep -q '^ASSISTANT_API_KEY=.' .env || printf '\nASSISTANT_API_KEY=%s\n' "$(openssl rand -hex 32)" >> .env
 ```
 
-Start the local model server with that same key. Keep the model and key out of Git:
-
-```bash
-set -a
-source .env
-set +a
-llama-server --model models/Qwen3.5-4B-Q4_K_M.gguf --host 127.0.0.1 --port 8081 --ctx-size 8192 --reasoning off --api-key "$ASSISTANT_API_KEY"
-```
-
-Run that command in its own terminal. The server context must match `.env`.
+Install `llama.cpp` locally and place the compatible model at `models/Qwen3.5-4B-Q4_K_M.gguf`. Keep the model and key out of Git. The backend starts the model server on loopback, logs when it is ready, and stops only the process it started when the backend exits. An already-running local model server is reused and logged. If autostart is disabled, the backend logs that state. Set `ASSISTANT_MODEL_PATH` or `ASSISTANT_SERVER_EXECUTABLE` in `.env` to use a different model file or executable.
 
 Start the backend:
 
 ```bash
 cd backend
 .venv/bin/python -m alembic upgrade head
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Start the frontend in a second terminal:
@@ -131,6 +122,14 @@ Open:
 Milestone 5 Part E's patient dashboard, health timeline, laboratory results, recorded measurement trends, appointment information, and printable visit sheet are implemented and awaiting review. The records view only includes reviewed document facts and patient-entered records, with source links and date provenance. It does not infer missing dates, calculate clinical advice, or treat old medicine records as a current regimen.
 
 Milestone 6's offline assistant is implemented and awaiting review. It provides patient-scoped conversations, urgent-symptom notices, reviewed medicine-record summaries, source links, citation/value/date checks, and safe handling when the local model or verification is unavailable.
+
+Milestone 7 is in progress. Home includes a patient-entered calendar for one-time and recurring medicine reminders, planned appointments, and to-dos, with editing, deletion, and confirmation before patient-marked completion. The calendar sits beside the health overview on desktop and stacks on smaller screens; **Expand calendar** opens the full `/calendar` view without adding a separate navigation item. In-app reminders are checked every 30 seconds while MyCare is open. Optional alarm sound requires an explicit user gesture and works only while the app remains open; browser or operating-system settings may delay or silence it. Neither alert confirms that a dose was taken.
+
+My Medicines can ask the local model to scan every extracted page of a PDF for medicine instructions, dates, and stop/change notes. Conflicting or incompletely scanned documents do not offer reminder setup. The exact quoted source is shown for the patient to review; the patient must verify it, choose the date, time, and repetition, then explicitly save a reminder. MyCare never creates a reminder or infers timing automatically from the document.
+
+The health timeline can locally analyze every uploaded document page for quoted lab results and measurements, then chart comparable dated values alongside reviewed facts. AI findings are labeled for source verification and are not saved as reviewed medical records. Exact values and source links remain available; charts provide no target ranges or clinical interpretation.
+
+Planned calendar appointments remain separate from past doctor-visit history. Shared design tokens and route-backed navigation support the responsive app shell.
 
 Earlier milestones provide account access, local document ingestion and upload, page-level extraction, patient-entered history, visits, reported medicines, and lifestyle information. My Medicines derives dated instructions and statuses from reviewed document facts, retains source-linked history, flags differences from patient reports, and offers an informational strip comparison that does not verify safety or recommend medicine changes. Possible medicine text in newly uploaded prescriptions appears in a separate unreviewed section and never changes documented statuses. The local model must be installed and configured separately; the application does not download a model.
 

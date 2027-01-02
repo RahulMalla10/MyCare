@@ -111,3 +111,50 @@ class StripCheckResponse(BaseModel):
     verdict: StripVerdict
     message: str
     medicine: DocumentMedicine | None
+
+
+class MedicineReminderSuggestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: int = Field(gt=0)
+    medicine_name: str = Field(min_length=1, max_length=160)
+
+    @field_validator("medicine_name")
+    @classmethod
+    def normalize_medicine_name(cls, value: str) -> str:
+        name = value.strip()
+        if not name:
+            raise ValueError("Medicine name cannot be empty.")
+        return name
+
+
+class MedicineReminderSuggestion(BaseModel):
+    medicine_name: str
+    instruction_quote: str
+    instruction_date: date | None = None
+    date_quote: str | None = None
+    timing_quote: str | None = None
+    suggested_time: str | None = None
+    frequency_quote: str | None = None
+    suggested_recurrence: Literal["once", "daily", "weekly"] | None = None
+    source: UnreviewedMedicineSource
+
+
+class MedicineReminderFinding(BaseModel):
+    kind: Literal["active", "stopped", "changed", "uncertain"]
+    instruction_quote: str
+    instruction_date: date | None = None
+    date_quote: str | None = None
+    timing_quote: str | None = None
+    suggested_time: str | None = None
+    frequency_quote: str | None = None
+    suggested_recurrence: Literal["once", "daily", "weekly"] | None = None
+    source: UnreviewedMedicineSource
+
+
+class MedicineReminderSuggestionResponse(BaseModel):
+    suggestion: MedicineReminderSuggestion | None
+    findings: list[MedicineReminderFinding] = Field(default_factory=list)
+    review_required: bool = False
+    incomplete_pages: list[int] = Field(default_factory=list)
+    scan_complete: bool = True

@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     assistant_api_key: SecretStr | None = None
     assistant_context_size: int = 8192
     assistant_max_output_tokens: int = 350
+    assistant_auto_start: bool = True
+    assistant_server_executable: str = "llama-server"
+    assistant_model_path: Path = ROOT / "models" / "Qwen3.5-4B-Q4_K_M.gguf"
     max_document_bytes: int = 20 * 1024 * 1024
     max_document_pages: int = 100
     max_image_pixels: int = 40_000_000

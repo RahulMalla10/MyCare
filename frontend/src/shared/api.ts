@@ -148,6 +148,38 @@ export type UnreviewedMedicineMention = {
   }
 }
 
+export type MedicineReminderSuggestion = {
+  medicine_name: string
+  instruction_quote: string
+  instruction_date: string | null
+  date_quote: string | null
+  timing_quote: string | null
+  suggested_time: string | null
+  frequency_quote: string | null
+  suggested_recurrence: CalendarRecurrence | null
+  source: UnreviewedMedicineMention['source']
+}
+
+export type MedicineReminderFinding = {
+  kind: 'active' | 'stopped' | 'changed' | 'uncertain'
+  instruction_quote: string
+  instruction_date: string | null
+  date_quote: string | null
+  timing_quote: string | null
+  suggested_time: string | null
+  frequency_quote: string | null
+  suggested_recurrence: CalendarRecurrence | null
+  source: UnreviewedMedicineMention['source']
+}
+
+export type MedicineReminderAnalysis = {
+  suggestion: MedicineReminderSuggestion | null
+  findings: MedicineReminderFinding[]
+  review_required: boolean
+  incomplete_pages: number[]
+  scan_complete: boolean
+}
+
 export type MedicineListResponse = {
   medicines: DocumentMedicine[]
   unreviewed_mentions: UnreviewedMedicineMention[]
@@ -202,11 +234,62 @@ export type DoctorVisitInput = Pick<
   'institution_name' | 'doctor_name' | 'visit_date' | 'follow_up_needed' | 'follow_up_date' | 'follow_up_notes'
 >
 
+export type CalendarEventType = 'medicine' | 'appointment' | 'task'
+export type CalendarRecurrence = 'once' | 'daily' | 'weekly'
+
+export type CalendarEvent = {
+  id: number
+  event_type: CalendarEventType
+  title: string
+  notes: string | null
+  start_date: string
+  start_time: string | null
+  recurrence: CalendarRecurrence
+  repeat_days: number[]
+  recurrence_end_date: string | null
+  patient_medicine_id: number | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type CalendarEventInput = Pick<
+  CalendarEvent,
+  | 'event_type'
+  | 'title'
+  | 'notes'
+  | 'start_date'
+  | 'start_time'
+  | 'recurrence'
+  | 'repeat_days'
+  | 'recurrence_end_date'
+  | 'patient_medicine_id'
+>
+
+export type CalendarOccurrence = {
+  event_id: number
+  occurrence_date: string
+  completed_at: string
+}
+
+export type CalendarListResponse = {
+  events: CalendarEvent[]
+  completions: CalendarOccurrence[]
+}
+
+export type CalendarCompletionResponse = {
+  event_id: number
+  occurrence_date: string
+  completed: boolean
+  completed_at: string | null
+}
+
 export type PatientRecordFactSource = {
   document_id: number
   document_title: string
   document_date: string | null
   page_no: number
+  review_status?: string
 }
 
 export type PatientRecordFact = {
@@ -216,11 +299,13 @@ export type PatientRecordFact = {
   value: string
   unit: string
   event_date: string | null
+  date_quote?: string | null
   snippet: string
   statement_type: string
   source_type: string
   review_status: string
   source: PatientRecordFactSource
+  sources?: PatientRecordFactSource[]
 }
 
 export type PatientRecords = {
@@ -230,6 +315,32 @@ export type PatientRecords = {
   history_entries: HistoryEntry[]
   patient_medicines: PatientMedicine[]
   doctor_visits: DoctorVisit[]
+}
+
+export type AnalyzedHealthResult = {
+  result_id: string
+  category: 'laboratory' | 'measurement'
+  label: string
+  value: string
+  unit: string
+  event_date: string | null
+  date_quote: string | null
+  quote: string
+  source: PatientRecordFactSource
+}
+
+export type IncompleteHealthDocument = {
+  document_id: number
+  document_title: string
+  reason: string
+}
+
+export type PatientDocumentAnalysis = {
+  documents_scanned: number
+  pages_scanned: number
+  results: AnalyzedHealthResult[]
+  incomplete_documents: IncompleteHealthDocument[]
+  unverified_result_count: number
 }
 
 export type AssistantSession = {
@@ -297,11 +408,19 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('X-MyCare-Request', '1')
   }
 
-  const response = await fetch(path, {
-    ...options,
-    headers,
-    credentials: 'include',
-  })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers,
+      credentials: 'include',
+    })
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("MyCare couldn't reach the server. Check your connection and try again.")
+    }
+    throw error
+  }
   const body = await response.json().catch(() => ({ detail: 'The request could not be completed.' }))
   if (!response.ok) {
     throw new Error(responseError(body))
@@ -401,6 +520,15 @@ export const api = {
   deletePatientMedicine: (id: number, version: number) =>
     request<{ status: string }>(`/api/v1/my-medicines/${id}?version=${version}`, { method: 'DELETE' }),
   listMedicines: () => request<MedicineListResponse>('/api/v1/medicines'),
+  analyzeMedicineReminder: (requestBody: {
+    document_id: number
+    medicine_name: string
+  }) =>
+    request<MedicineReminderAnalysis>('/api/v1/medicines/reminder-suggestions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    }),
   checkMedicine: (check: StripCheckInput) =>
     request<StripCheckResult>('/api/v1/medicines/check', {
       method: 'POST',
@@ -416,6 +544,10 @@ export const api = {
     }),
   listDoctorVisits: () => request<DoctorVisit[]>('/api/v1/doctor-visits'),
   patientRecords: () => request<PatientRecords>('/api/v1/patient-records'),
+  analyzePatientDocuments: () =>
+    request<PatientDocumentAnalysis>('/api/v1/patient-records/analyze-documents', {
+      method: 'POST',
+    }),
   createDoctorVisit: (visit: DoctorVisitInput) =>
     request<DoctorVisit>('/api/v1/doctor-visits', {
       method: 'POST',
@@ -430,6 +562,30 @@ export const api = {
     }),
   deleteDoctorVisit: (id: number, version: number) =>
     request<{ status: string }>(`/api/v1/doctor-visits/${id}?version=${version}`, { method: 'DELETE' }),
+  listCalendar: (startDate: string, endDate: string) => {
+    const query = new URLSearchParams({ start_date: startDate, end_date: endDate })
+    return request<CalendarListResponse>(`/api/v1/calendar?${query}`)
+  },
+  createCalendarEvent: (event: CalendarEventInput) =>
+    request<CalendarEvent>('/api/v1/calendar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    }),
+  updateCalendarEvent: (id: number, event: CalendarEventInput & { version: number }) =>
+    request<CalendarEvent>(`/api/v1/calendar/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    }),
+  deleteCalendarEvent: (id: number, version: number) =>
+    request<{ status: string }>(`/api/v1/calendar/${id}?version=${version}`, { method: 'DELETE' }),
+  setCalendarOccurrence: (id: number, occurrenceDate: string, completed: boolean) =>
+    request<CalendarCompletionResponse>(`/api/v1/calendar/${id}/occurrences/${occurrenceDate}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ occurrence_date: occurrenceDate, completed }),
+    }),
   listAssistantSessions: () => request<AssistantSession[]>('/api/v1/assistant/sessions'),
   getAssistantSession: (id: number) =>
     request<{ session: AssistantSession; messages: AssistantMessage[] }>(`/api/v1/assistant/sessions/${id}`),

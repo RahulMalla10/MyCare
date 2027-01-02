@@ -76,6 +76,12 @@ def test_password_validation_and_confirmation(test_context):
     assert too_short.status_code == 422
     assert "Ab3!xyZ" not in too_short.text
     assert register(client, email="eight@example.com", password="A2!bcdef").status_code == 200
+    missing_symbol = register(client, email="missing-symbol@example.com", password="Abcdef12")
+    assert missing_symbol.status_code == 400
+    assert "symbol" in missing_symbol.json()["detail"]
+    missing_uppercase = register(client, email="missing-uppercase@example.com", password="abcde12!")
+    assert missing_uppercase.status_code == 400
+    assert "uppercase" in missing_uppercase.json()["detail"]
 
 
 def test_wrong_login_is_generic_and_throttled(test_context):
@@ -173,6 +179,41 @@ def test_account_deactivation_revokes_sessions_and_retains_records(test_context)
     assert user is not None and user.is_active is False
     assert db.get(PatientProfile, profile["id"]) is not None
     assert db.scalar(select(SessionModel).where(SessionModel.user_id == user.id, SessionModel.revoked_at.is_(None))) is None
+
+
+def test_deactivated_account_reactivates_with_existing_password(test_context):
+    client, db = test_context
+    assert register(client).status_code == 200
+    credentials = {
+        "email": "maya@example.com",
+        "password": "A-valid-pass1!",
+    }
+    assert client.post("/api/v1/auth/login", headers=STATE_HEADERS, json=credentials).status_code == 200
+    profile = client.get("/api/v1/profile").json()
+
+    deactivated = client.delete("/api/v1/auth/account", headers=STATE_HEADERS)
+    assert deactivated.status_code == 200
+
+    duplicate = register(client)
+    assert duplicate.status_code == 400
+    assert "reactivate" in duplicate.json()["detail"].lower()
+
+    wrong_password = client.post(
+        "/api/v1/auth/login",
+        headers=STATE_HEADERS,
+        json={"email": "maya@example.com", "password": "Wrong-password1!"},
+    )
+    assert wrong_password.status_code == 401
+    user = db.scalar(select(User).where(User.email == "maya@example.com"))
+    assert user is not None and user.is_active is False
+
+    reactivated = client.post("/api/v1/auth/login", headers=STATE_HEADERS, json=credentials)
+    assert reactivated.status_code == 200
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    db.refresh(user)
+    assert user is not None and user.is_active is True
+    assert client.get("/api/v1/profile").json()["id"] == profile["id"]
 
 
 def test_state_change_requires_csrf_header(test_context):

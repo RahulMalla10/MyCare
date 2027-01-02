@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.auth import models as auth_models
 from app.documents import models as document_models
 from app.history import models as history_models
+from app.calendar import models as calendar_models
 
 config = context.config
 if config.config_file_name:

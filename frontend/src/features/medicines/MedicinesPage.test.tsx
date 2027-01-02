@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { api } from '../../shared/api'
-import type { DocumentMedicine, MedicineListResponse, MedicineRecord, StripCheckResult } from '../../shared/api'
+import type {
+  DocumentMedicine,
+  MedicineListResponse,
+  MedicineRecord,
+  StripCheckResult,
+} from '../../shared/api'
 import { MedicinesPage } from './MedicinesPage'
 
 afterEach(() => {
@@ -55,11 +61,25 @@ const pageData: MedicineListResponse = {
   comparison: { missing: ['Metformin'], extra: [], different: [] },
 }
 
+function CurrentRoute() {
+  const location = useLocation()
+  return <output aria-label="Current route">{location.pathname} {JSON.stringify(location.state)}</output>
+}
+
+function renderMedicinesPage() {
+  return render(
+    <MemoryRouter>
+      <MedicinesPage />
+      <CurrentRoute />
+    </MemoryRouter>,
+  )
+}
+
 describe('MedicinesPage', () => {
   it('shows dated instructions, patient reports, and navigable source references', async () => {
     vi.spyOn(api, 'listMedicines').mockResolvedValue(pageData)
 
-    render(<MedicinesPage />)
+    renderMedicinesPage()
 
     expect(await screen.findByRole('heading', { name: 'My medicines' })).toBeTruthy()
     expect(screen.getByText('Current in documented instructions')).toBeTruthy()
@@ -86,12 +106,66 @@ describe('MedicinesPage', () => {
       comparison: { missing: [], extra: [], different: [] },
     })
 
-    render(<MedicinesPage />)
+    renderMedicinesPage()
 
     expect(await screen.findByRole('heading', { name: 'Atorvastatin' })).toBeTruthy()
     expect(screen.getByText('Unreviewed text')).toBeTruthy()
     expect(screen.getByText(/not confirmed instructions/)).toBeTruthy()
     expect(screen.queryByText('Current in documented instructions')).toBeNull()
+  })
+
+  it('offers direct reminder setup from the exact excerpt without scanning the PDF', async () => {
+    const mention: MedicineListResponse['unreviewed_mentions'][number] = {
+      name: 'Atorvastatin',
+      excerpt: 'Atorvastatin No change 10 mg once daily, at night',
+      source: {
+        document_id: 9,
+        document_title: 'Visit Note',
+        document_date: '2026-05-12',
+        page_no: 1,
+      },
+    }
+    vi.spyOn(api, 'listMedicines').mockResolvedValue({
+      ...pageData,
+      medicines: [],
+      unreviewed_mentions: [mention],
+      comparison: { missing: [], extra: [], different: [] },
+    })
+    const analyze = vi.spyOn(api, 'analyzeMedicineReminder')
+
+    renderMedicinesPage()
+    expect(await screen.findByText(/Text match only/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Set personal reminder' }))
+
+    expect(analyze).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Current route').textContent).toContain('/calendar')
+    expect(screen.getByLabelText('Current route').textContent).toContain(mention.excerpt)
+  })
+
+  it('previews the exact source PDF page inline', async () => {
+    vi.spyOn(api, 'listMedicines').mockResolvedValue({
+      ...pageData,
+      medicines: [],
+      unreviewed_mentions: [{
+        name: 'Atorvastatin',
+        excerpt: 'Atorvastatin 10 mg once daily at night',
+        source: {
+          document_id: 9,
+          document_title: 'Prescription',
+          document_date: '2026-02-24',
+          page_no: 1,
+        },
+      }],
+      comparison: { missing: [], extra: [], different: [] },
+    })
+
+    renderMedicinesPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'View source PDF' }))
+
+    const preview = await screen.findByTitle('Prescription, page 1')
+    expect(preview.getAttribute('src')).toBe('/api/v1/documents/9/file#page=1')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide source PDF' }))
+    expect(screen.queryByTitle('Prescription, page 1')).toBeNull()
   })
 
   it('shows the strip check result without giving medicine-taking advice', async () => {
@@ -103,7 +177,7 @@ describe('MedicinesPage', () => {
     }
     const checkMedicine = vi.spyOn(api, 'checkMedicine').mockResolvedValue(result)
 
-    render(<MedicinesPage />)
+    renderMedicinesPage()
     fireEvent.change(await screen.findByLabelText('Medicine name'), { target: { value: 'Metformin' } })
     fireEvent.change(screen.getByLabelText('Strength on the strip (optional)'), { target: { value: '500 mg' } })
     fireEvent.click(screen.getByRole('button', { name: 'Compare with records' }))
@@ -118,7 +192,7 @@ describe('MedicinesPage', () => {
       .mockRejectedValueOnce(new Error('Records are unavailable.'))
       .mockResolvedValueOnce(pageData)
 
-    render(<MedicinesPage />)
+    renderMedicinesPage()
     expect((await screen.findByRole('alert')).textContent).toContain('Records are unavailable.')
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 

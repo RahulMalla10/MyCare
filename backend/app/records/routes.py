@@ -5,7 +5,8 @@ from app.auth.models import User
 from app.auth.service import get_authenticated_user
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
-from app.records.schemas import PatientRecordsResponse
+from app.records.document_analysis import analyze_patient_documents
+from app.records.schemas import PatientDocumentAnalysisResponse, PatientRecordsResponse
 from app.records.service import get_patient_records
 
 
@@ -20,3 +21,16 @@ def read_patient_records(
 ) -> PatientRecordsResponse:
     user: User = get_authenticated_user(request, db, settings)
     return get_patient_records(db, user)
+
+
+@router.post(
+    "/patient-records/analyze-documents",
+    response_model=PatientDocumentAnalysisResponse,
+)
+def analyze_documents(
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> PatientDocumentAnalysisResponse:
+    user: User = get_authenticated_user(request, db, settings)
+    return analyze_patient_documents(db, user, settings)

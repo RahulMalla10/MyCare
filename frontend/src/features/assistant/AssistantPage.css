@@ -1,5 +1,5 @@
 .assistant-page {
-  color: #263b34;
+  color: var(--mycare-text);
 }
 
 .assistant-heading {
@@ -12,24 +12,24 @@
 
 .assistant-heading h1 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 30px;
   line-height: 1.2;
 }
 
 .assistant-heading p:last-child {
   margin: 8px 0 0;
-  color: #52605b;
+  color: var(--mycare-muted);
   line-height: 1.5;
 }
 
 .assistant-clear-button,
 .assistant-new-button {
   min-height: 40px;
-  border: 1px solid #b9c6c1;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 8px;
-  background: #ffffff;
-  color: #263b34;
+  background: var(--mycare-surface);
+  color: var(--mycare-text);
   padding: 0 12px;
   font: inherit;
   font-weight: 700;
@@ -51,9 +51,9 @@
 .assistant-sidebar,
 .assistant-conversation {
   min-width: 0;
-  border: 1px solid #dde5e1;
+  border: 1px solid var(--mycare-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--mycare-surface);
 }
 
 .assistant-sidebar {
@@ -62,8 +62,8 @@
 
 .assistant-new-button {
   width: 100%;
-  border-color: #1f6a54;
-  color: #1f6a54;
+  border-color: var(--mycare-accent);
+  color: var(--mycare-accent);
 }
 
 .assistant-sidebar ul,
@@ -80,7 +80,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #52605b;
+  color: var(--mycare-muted);
   padding: 10px;
   text-align: left;
   text-overflow: ellipsis;
@@ -91,12 +91,12 @@
 
 .assistant-session:hover,
 .assistant-session.active {
-  background: #e8f3ec;
-  color: #17372d;
+  background: var(--mycare-accent-soft);
+  color: var(--mycare-ink);
 }
 
 .assistant-muted {
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -115,13 +115,13 @@
 
 .assistant-empty h2 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 20px;
 }
 
 .assistant-empty p,
 .assistant-disclaimer {
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -137,9 +137,9 @@
 .assistant-message {
   width: fit-content;
   max-width: min(92%, 640px);
-  border: 1px solid #dde5e1;
+  border: 1px solid var(--mycare-border);
   border-radius: 10px;
-  background: #f6f8f7;
+  background: var(--mycare-page);
   padding: 12px 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -148,13 +148,13 @@
 .assistant-message.user {
   justify-self: end;
   border-color: #c7ded2;
-  background: #e8f3ec;
+  background: var(--mycare-accent-soft);
 }
 
 .assistant-message.urgent_notice {
-  border-color: #a12622;
-  background: #fff5f3;
-  color: #7a271a;
+  border-color: var(--mycare-error);
+  background: var(--mycare-error-surface);
+  color: var(--mycare-error-dark);
 }
 
 .assistant-message.verification_failed {
@@ -170,27 +170,27 @@
 .assistant-status {
   display: block;
   margin-bottom: 6px;
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 12px;
   font-weight: 700;
 }
 
 .assistant-sources {
   margin-top: 12px;
-  border-top: 1px solid #dde5e1;
+  border-top: 1px solid var(--mycare-border);
   padding-top: 9px;
   font-size: 13px;
 }
 
 .assistant-sources summary {
-  color: #1f6a54;
+  color: var(--mycare-accent);
   font-weight: 700;
   cursor: pointer;
 }
 
 .assistant-sources li {
   margin-top: 10px;
-  color: #52605b;
+  color: var(--mycare-muted);
 }
 
 .assistant-sources li p {
@@ -201,12 +201,12 @@
   display: grid;
   gap: 8px;
   margin-top: 18px;
-  border-top: 1px solid #dde5e1;
+  border-top: 1px solid var(--mycare-border);
   padding-top: 16px;
 }
 
 .assistant-composer label {
-  color: #263b34;
+  color: var(--mycare-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -215,10 +215,10 @@
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
-  border: 1px solid #b9c6c1;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 8px;
   padding: 11px 12px;
-  color: #17372d;
+  color: var(--mycare-ink);
   font: inherit;
 }
 
@@ -235,10 +235,10 @@
   height: 44px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid #b9c6c1;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 50%;
-  background: #ffffff;
-  color: #1f6a54;
+  background: var(--mycare-surface);
+  color: var(--mycare-accent);
   font-size: 28px;
   line-height: 1;
   cursor: pointer;
@@ -260,7 +260,7 @@
 }
 
 .assistant-upload-status {
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 14px;
 }
 
@@ -270,7 +270,7 @@
 
 .assistant-attachments > p {
   margin: 0 0 8px;
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 12px;
 }
 
@@ -313,7 +313,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #52605b;
+  color: var(--mycare-muted);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -321,7 +321,7 @@
 
 .assistant-attachments li button:hover {
   background: #e1ece6;
-  color: #17372d;
+  color: var(--mycare-ink);
 }
 
 .assistant-upload-results {
@@ -333,32 +333,32 @@
 .assistant-upload-results li {
   margin-top: 8px;
   border-left: 3px solid #24603b;
-  background: #e8f3ec;
+  background: var(--mycare-accent-soft);
   padding: 9px 11px;
   line-height: 1.45;
 }
 
 .assistant-upload-results .upload-failure {
-  border-color: #a12622;
+  border-color: var(--mycare-error);
   background: #fdecea;
-  color: #7a271a;
+  color: var(--mycare-error-dark);
 }
 
 .assistant-composer textarea:focus-visible,
 .assistant-clear-button:focus-visible,
 .assistant-new-button:focus-visible,
 .assistant-session:focus-visible {
-  outline: 3px solid rgba(31, 106, 84, 0.25);
+  outline: 3px solid var(--mycare-focus);
   outline-offset: 2px;
 }
 
 .assistant-attachments li button:focus-visible {
-  outline: 3px solid rgba(31, 106, 84, 0.25);
+  outline: 3px solid var(--mycare-focus);
   outline-offset: 2px;
 }
 
 .assistant-add-documents:focus-within {
-  outline: 3px solid rgba(31, 106, 84, 0.25);
+  outline: 3px solid var(--mycare-focus);
   outline-offset: 2px;
 }
 
@@ -375,8 +375,8 @@
 
 .assistant-error {
   border-left: 3px solid #b42318;
-  background: #fff5f3;
-  color: #7a271a;
+  background: var(--mycare-error-surface);
+  color: var(--mycare-error-dark);
   padding: 9px 12px;
   line-height: 1.5;
 }

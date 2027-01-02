@@ -9,7 +9,7 @@
 
 .medicines-eyebrow {
   margin: 0 0 8px;
-  color: #1f6a54;
+  color: var(--mycare-accent);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -18,7 +18,7 @@
 
 .medicines-heading h1 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 30px;
   line-height: 1.2;
 }
@@ -26,13 +26,13 @@
 .medicines-heading > p:last-child,
 .medicines-section-heading p {
   margin: 8px 0 0;
-  color: #52605b;
+  color: var(--mycare-muted);
   line-height: 1.55;
 }
 
 .medicines-section {
   margin: 26px 0;
-  border-top: 1px solid #dde5e1;
+  border-top: 1px solid var(--mycare-border);
   padding-top: 20px;
 }
 
@@ -42,7 +42,7 @@
 
 .medicines-section-heading h2 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 21px;
 }
 
@@ -58,9 +58,9 @@
 
 .medicine-card {
   min-width: 0;
-  border: 1px solid #dde5e1;
+  border: 1px solid var(--mycare-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--mycare-surface);
   padding: 18px;
 }
 
@@ -73,13 +73,13 @@
 
 .medicine-card h2 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 20px;
 }
 
 .medicine-card h3 {
   margin: 14px 0 5px;
-  color: #263b34;
+  color: var(--mycare-text);
   font-size: 15px;
 }
 
@@ -124,7 +124,7 @@
 }
 
 .medicines-source-link {
-  color: #145b47;
+  color: var(--mycare-accent-hover);
   font-size: 13px;
   font-weight: 700;
   text-decoration-thickness: 1px;
@@ -134,8 +134,9 @@
 .medicines-source-link:focus-visible,
 .medicine-history summary:focus-visible,
 .medicines-button:focus-visible,
+.medicines-secondary-button:focus-visible,
 .medicine-check-form input:focus-visible {
-  outline: 3px solid rgba(31, 106, 84, 0.3);
+  outline: 3px solid var(--mycare-focus);
   outline-offset: 2px;
 }
 
@@ -182,7 +183,7 @@
 .medicine-course-end,
 .medicine-muted,
 .medicines-status {
-  color: #52605b;
+  color: var(--mycare-muted);
   line-height: 1.5;
 }
 
@@ -204,7 +205,7 @@
   list-style: none;
 }
 
-.medicine-mention-list li {
+.medicine-mention-list > li {
   min-width: 0;
   border: 1px solid #e4d9bd;
   border-radius: 10px;
@@ -221,7 +222,7 @@
 
 .medicine-mention-heading h3 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 17px;
 }
 
@@ -241,13 +242,64 @@
   overflow-wrap: anywhere;
 }
 
+.medicine-mention-safety {
+  margin: 12px 0;
+  border-left: 3px solid #a6752d;
+  background: #fff8ea;
+  color: #68420d;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.medicine-reminder-suggestion {
+  margin-top: 14px;
+  border: 1px solid #d6e2db;
+  border-radius: 9px;
+  background: #f6faf7;
+  padding: 13px;
+}
+
+.medicine-reminder-suggestion h4 {
+  margin: 0;
+  color: var(--mycare-ink);
+  font-size: 15px;
+}
+
+.medicine-reminder-suggestion blockquote {
+  margin: 9px 0;
+  border-left: 3px solid var(--mycare-accent);
+  padding-left: 11px;
+  color: #384a43;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.medicine-reminder-suggestion p {
+  margin: 8px 0 12px;
+  color: var(--mycare-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.medicine-reminder-suggestion ul {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.medicine-reminder-suggestion ul li {
+  line-height: 1.45;
+}
+
 .medicine-personal-list li {
   display: grid;
   gap: 2px;
 }
 
 .medicine-personal-list span {
-  color: #52605b;
+  color: var(--mycare-muted);
 }
 
 .medicine-check-form {
@@ -260,7 +312,7 @@
 .medicine-check-form label {
   display: grid;
   gap: 6px;
-  color: #263b34;
+  color: var(--mycare-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -268,20 +320,21 @@
 .medicine-check-form input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #b9c6c1;
+  box-sizing: border-box;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--mycare-surface);
   padding: 8px 10px;
-  color: #263b34;
+  color: var(--mycare-text);
   font: inherit;
 }
 
 .medicines-button {
   min-height: 44px;
-  border: 1px solid #1f6a54;
+  border: 1px solid var(--mycare-accent);
   border-radius: 8px;
-  background: #1f6a54;
-  color: #ffffff;
+  background: var(--mycare-accent);
+  color: var(--mycare-surface);
   padding: 0 16px;
   font: inherit;
   font-weight: 700;
@@ -291,6 +344,34 @@
 .medicines-button:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.medicines-secondary-button {
+  min-height: 44px;
+  margin-left: 8px;
+  border: 1px solid var(--mycare-border-strong);
+  border-radius: 8px;
+  background: var(--mycare-surface);
+  color: var(--mycare-ink);
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.medicine-source-preview {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--mycare-border);
+  border-radius: 10px;
+  background: var(--mycare-surface);
+}
+
+.medicine-source-preview iframe {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  border: 0;
 }
 
 .medicine-check-result {
@@ -303,14 +384,14 @@
 
 .medicine-check-result h3 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 17px;
 }
 
 .medicines-error {
-  border-left: 3px solid #a12622;
+  border-left: 3px solid var(--mycare-error);
   background: #fdecea;
-  color: #7a271a;
+  color: var(--mycare-error-dark);
   padding: 12px 14px;
   line-height: 1.5;
 }
@@ -330,5 +411,13 @@
 
   .medicine-check-form .medicines-button {
     justify-self: start;
+  }
+
+  .medicines-secondary-button {
+    margin: 8px 0 0;
+  }
+
+  .medicine-source-preview iframe {
+    min-height: 420px;
   }
 }

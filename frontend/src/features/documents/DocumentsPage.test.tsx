@@ -8,6 +8,7 @@ import { DocumentsPage } from './DocumentsPage'
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const document: DocumentListItem = {
@@ -142,6 +143,17 @@ describe('DocumentsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('No documents yet')).toBeTruthy()
     expect(listDocuments).toHaveBeenCalledTimes(2)
+  })
+
+  it('explains connection failures without showing an empty library', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+    render(<ConfirmationProvider><DocumentsPage /></ConfirmationProvider>)
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      "MyCare couldn't reach the server. Check your connection and try again.",
+    )
+    expect(screen.queryByRole('heading', { name: 'No documents yet' })).toBeNull()
   })
 
   it('confirms document metadata edits and requires two confirmations to delete', async () => {

@@ -15,21 +15,21 @@
   box-sizing: border-box;
   border: 1px solid #d4ded9;
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--mycare-surface);
   padding: 24px;
   box-shadow: 0 24px 64px rgba(12, 30, 23, 0.24);
 }
 
 .confirmation-dialog h2 {
   margin: 0;
-  color: #17372d;
+  color: var(--mycare-ink);
   font-size: 21px;
   line-height: 1.3;
 }
 
 .confirmation-dialog p {
   margin: 10px 0 22px;
-  color: #52605b;
+  color: var(--mycare-muted);
   line-height: 1.55;
 }
 
@@ -41,10 +41,10 @@
 
 .confirmation-actions button {
   min-height: 42px;
-  border: 1px solid #b9c6c1;
+  border: 1px solid var(--mycare-border-strong);
   border-radius: 8px;
-  background: #ffffff;
-  color: #263b34;
+  background: var(--mycare-surface);
+  color: var(--mycare-text);
   padding: 0 16px;
   font: inherit;
   font-weight: 700;
@@ -52,17 +52,17 @@
 }
 
 .confirmation-actions .confirmation-submit {
-  border-color: #1f6a54;
-  background: #1f6a54;
-  color: #ffffff;
+  border-color: var(--mycare-accent);
+  background: var(--mycare-accent);
+  color: var(--mycare-surface);
 }
 
 .confirmation-actions .confirmation-danger {
-  border-color: #a12622;
-  background: #a12622;
+  border-color: var(--mycare-error);
+  background: var(--mycare-error);
 }
 
 .confirmation-actions button:focus-visible {
-  outline: 3px solid rgba(31, 106, 84, 0.3);
+  outline: 3px solid var(--mycare-focus);
   outline-offset: 3px;
 }

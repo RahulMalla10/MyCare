@@ -30,6 +30,14 @@ def validate_password(password: str) -> str | None:
         return "Password must be at least 8 characters."
     if len(password) > 128:
         return "Password must be 128 characters or fewer."
+    if not any(character.isupper() for character in password):
+        return "Password must include an uppercase letter."
+    if not any(character.islower() for character in password):
+        return "Password must include a lowercase letter."
+    if not any(character.isdigit() for character in password):
+        return "Password must include a number."
+    if not any(not character.isalnum() and not character.isspace() for character in password):
+        return "Password must include a symbol."
     if password in COMMON_PASSWORDS:
         return "Password is too common."
     return None

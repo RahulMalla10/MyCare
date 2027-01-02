@@ -21,7 +21,10 @@ from app.core.security import (
 
 
 LOGIN_FAILURE_MESSAGE = "Invalid credentials."
-REGISTRATION_FAILURE_MESSAGE = "Unable to create account. If you already have an account, sign in."
+REGISTRATION_FAILURE_MESSAGE = (
+    "Unable to create account. If this email was used before, sign in with its existing password "
+    "to access or reactivate that account."
+)
 
 
 def utc_now() -> datetime:
@@ -72,9 +75,9 @@ def login(db: Session, email: str, password: str, settings: Settings) -> tuple[U
         user.locked_until = None
         user.failed_count = 0
 
-    password_hash = user.password_hash if user and user.is_active else DUMMY_PASSWORD_HASH
+    password_hash = user.password_hash if user else DUMMY_PASSWORD_HASH
     password_matches = verify_password(password, password_hash)
-    if not user or not user.is_active or not password_matches:
+    if not user or not password_matches:
         if user:
             user.failed_count += 1
             if user.failed_count >= 6:
@@ -82,6 +85,7 @@ def login(db: Session, email: str, password: str, settings: Settings) -> tuple[U
         db.commit()
         raise ApiError(401, LOGIN_FAILURE_MESSAGE)
 
+    user.is_active = True
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
     user.failed_count = 0

@@ -63,11 +63,13 @@ def test_patient_history_migration_adopts_existing_tables(monkeypatch, tmp_path)
         assert "date_of_birth" in columns
         assert {"institution_name", "doctor_name", "follow_up_date"} <= visit_columns
         assert title == "preserved history"
-        assert revision == "20261231_005"
+        assert revision == "20270101_006"
 
         command.downgrade(config, "20261231_003")
         command.upgrade(config, "head")
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261231_005"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270101_006"
+            tables = set(inspect(connection).get_table_names())
+            assert {"calendar_events", "calendar_occurrences"} <= tables
     finally:
         engine.dispose()

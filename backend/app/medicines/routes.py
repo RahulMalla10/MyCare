@@ -6,12 +6,16 @@ from app.auth.models import User
 from app.auth.service import get_authenticated_user
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
+from app.core.errors import ApiError
 from app.documents.models import PatientProfile
 from app.medicines.schemas import (
     MedicineListResponse,
+    MedicineReminderSuggestionRequest,
+    MedicineReminderSuggestionResponse,
     StripCheckRequest,
     StripCheckResponse,
 )
+from app.medicines.reminder_suggestions import analyze_medicine_reminder
 from app.medicines.service import check_medicine_strip, get_medicine_list
 
 router = APIRouter(prefix="/api/v1", tags=["medicines"])
@@ -41,6 +45,23 @@ def read_medicines(
             comparison={"missing": [], "extra": [], "different": []},
         )
     return get_medicine_list(db, profile.id)
+
+
+@router.post(
+    "/medicines/reminder-suggestions",
+    response_model=MedicineReminderSuggestionResponse,
+)
+def suggest_medicine_reminder(
+    payload: MedicineReminderSuggestionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> MedicineReminderSuggestionResponse:
+    user = _get_user(request, db, settings)
+    profile = _get_profile(db, user)
+    if profile is None:
+        raise ApiError(404, "The selected document page was not found.")
+    return analyze_medicine_reminder(db, profile.id, payload, settings)
 
 
 @router.post("/medicines/check", response_model=StripCheckResponse)

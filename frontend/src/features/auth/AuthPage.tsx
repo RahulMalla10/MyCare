@@ -19,6 +19,16 @@ const COMMON_PASSWORDS = new Set([
   'Healthcare123',
 ])
 
+function registrationPasswordError(password: string): string {
+  if (password.length < 8) return 'Password must be at least 8 characters.'
+  if (password.length > 128) return 'Password is too long.'
+  if (!/[A-Z]/.test(password)) return 'Include an uppercase letter.'
+  if (!/[a-z]/.test(password)) return 'Include a lowercase letter.'
+  if (!/[0-9]/.test(password)) return 'Include a number.'
+  if (!/[^A-Za-z0-9\s]/.test(password)) return 'Include a symbol.'
+  return ''
+}
+
 export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -39,9 +49,12 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
       setError('Enter a valid email address.')
       return
     }
-    if (mode === 'register' && (password.length < 8 || password.length > 128)) {
-      setError('Password must be 8–128 characters.')
-      return
+    if (mode === 'register') {
+      const passwordError = registrationPasswordError(password)
+      if (passwordError) {
+        setError(passwordError)
+        return
+      }
     }
     if (mode === 'register' && COMMON_PASSWORDS.has(password)) {
       setError('Password is too common.')
@@ -78,8 +91,8 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
         <h1 id="auth-title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
         <p className="auth-description">
           {mode === 'login'
-            ? 'Sign in to review your health information.'
-            : 'Set up a private account for your health records.'}
+            ? 'Sign in to review your health information. If you deactivated your account, use your existing password to reactivate it.'
+            : 'Set up a private account for your health records. If you deactivated an account with this email, sign in with its existing password to reactivate it.'}
         </p>
 
         <form onSubmit={submit} noValidate>
@@ -128,7 +141,9 @@ export function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
                 onChange={(event) => setConfirmation(event.target.value)}
                 required
               />
-              <p className="field-help">Use 8–128 characters. Your password stays on this device.</p>
+              <p className="field-help">
+                Use at least 8 characters, including uppercase and lowercase letters, a number, and a symbol.
+              </p>
             </>
           )}
 

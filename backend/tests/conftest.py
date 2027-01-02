@@ -34,8 +34,10 @@ def test_context(tmp_path) -> Iterator[tuple[TestClient, Session]]:
         allowed_hosts="testserver",
         allowed_origins="http://testserver",
         document_storage_dir=tmp_path / "documents",
+        assistant_auto_start=False,
     )
 
+    app.state.settings = test_settings
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[Settings] = lambda: test_settings
     from app.core.config import get_settings
@@ -49,3 +51,4 @@ def test_context(tmp_path) -> Iterator[tuple[TestClient, Session]]:
             db.close()
             engine.dispose()
             app.dependency_overrides.clear()
+            del app.state.settings

@@ -16,6 +16,8 @@ const emptyPatientRecords: PatientRecords = {
 
 beforeEach(() => {
   vi.spyOn(api, 'patientRecords').mockResolvedValue(emptyPatientRecords)
+  vi.spyOn(api, 'listCalendar').mockResolvedValue({ events: [], completions: [] })
+  vi.spyOn(api, 'listPatientMedicines').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -100,11 +102,84 @@ describe('authenticated navigation', () => {
     expect(await screen.findByRole('heading', { name: 'Maya Example' })).toBeTruthy()
     expect(screen.getByText(/Joined/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate account' }))
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('existing password')
     await confirmAction('Continue')
     await confirmAction('Deactivate account')
 
     await waitFor(() => expect(deactivate).toHaveBeenCalledOnce())
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
+  })
+
+  it('keeps the calendar integrated into Home and expands it without adding navigation', async () => {
+    vi.spyOn(api, 'me').mockResolvedValue({
+      user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Your health, in one place.' })).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: 'Calendar' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Your health records' })).queryByRole('button', { name: 'Calendar' })).toBeNull()
+    expect(await screen.findByRole('grid')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand calendar' }))
+
+    expect(await screen.findByLabelText('Current page: Calendar')).toBeTruthy()
+    await screen.findByRole('grid')
+    expect(screen.getByRole('button', { name: 'Return to overview' })).toBeTruthy()
+    expect(within(screen.getByRole('navigation', { name: 'Your health records' })).queryByRole('button', { name: 'Calendar' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return to overview' }))
+    expect(await screen.findByRole('heading', { name: 'Your health, in one place.' })).toBeTruthy()
+  })
+
+  it('opens the expanded calendar from its direct URL', async () => {
+    vi.spyOn(api, 'me').mockResolvedValue({
+      user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/calendar']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByLabelText('Current page: Calendar')).toBeTruthy()
+    await screen.findByRole('grid')
+    expect(screen.getByRole('button', { name: 'Return to overview' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Your health, in one place.' })).toBeNull()
+  })
+
+  it('collapses the sidebar and supports an Escape-dismissible mobile navigation drawer', async () => {
+    vi.spyOn(api, 'me').mockResolvedValue({
+      user: { id: 3, email: 'person@example.com', created_at: '2026-02-10T10:00:00' },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    await screen.findByRole('heading', { name: 'Your health, in one place.' })
+    const collapseButton = screen.getByRole('button', { name: 'Collapse navigation' })
+    fireEvent.click(collapseButton)
+    expect(screen.getByRole('button', { name: 'Expand navigation' }).getAttribute('aria-expanded')).toBe('false')
+
+    const mobileToggle = screen.getByRole('button', { name: 'Open navigation' })
+    fireEvent.click(mobileToggle)
+    expect(mobileToggle.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    const navigation = screen.getByRole('navigation', { name: 'Your health records' })
+    expect(document.activeElement).toBe(within(navigation).getByRole('button', { name: 'Ask MyCare' }))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(mobileToggle.getAttribute('aria-expanded')).toBe('false'))
+    expect(document.activeElement).toBe(mobileToggle)
   })
 
   it('navigates to the dedicated medicines page', async () => {

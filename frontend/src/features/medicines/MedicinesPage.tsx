@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api'
 import type {
   DocumentMedicine,
   MedicineListResponse,
+  MedicineReminderSuggestion,
   MedicineRecord,
   StripCheckResult,
   UnreviewedMedicineMention,
@@ -149,34 +151,92 @@ function MedicineCard({ medicine }: { medicine: DocumentMedicine }) {
   )
 }
 
+function MedicineMentionCard({ mention }: { mention: UnreviewedMedicineMention }) {
+  const navigate = useNavigate()
+  const [showSourcePdf, setShowSourcePdf] = useState(false)
+  const sourcePreviewId = `medicine-source-${mention.source.document_id}-${mention.source.page_no}-${medicineHeadingId(mention.name)}`
+
+  function setReminderFromMention() {
+    const suggestion: MedicineReminderSuggestion = {
+      medicine_name: mention.name,
+      instruction_quote: mention.excerpt,
+      instruction_date: null,
+      date_quote: null,
+      timing_quote: null,
+      suggested_time: null,
+      frequency_quote: null,
+      suggested_recurrence: null,
+      source: mention.source,
+    }
+    navigate('/calendar', { state: { medicineReminder: suggestion } })
+  }
+
+  return (
+    <li>
+      <div className="medicine-mention-heading">
+        <h3>{mention.name}</h3>
+        <span>Unreviewed text</span>
+      </div>
+      <p className="medicine-mention-excerpt">“{mention.excerpt}”</p>
+      <a
+        className="medicines-source-link"
+        href={`${api.documentFileUrl(mention.source.document_id)}#page=${mention.source.page_no}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {mention.source.document_title}, page {mention.source.page_no}
+        {mention.source.document_date && ` · ${displayDate(mention.source.document_date)}`}
+      </a>
+      <p className="medicine-mention-safety">
+        Text match only. Check the PDF; this does not confirm a current medicine or schedule.
+      </p>
+      <button
+        type="button"
+        className="medicines-button"
+        onClick={setReminderFromMention}
+      >
+        Set personal reminder
+      </button>
+      <button
+        type="button"
+        className="medicines-secondary-button"
+        aria-expanded={showSourcePdf}
+        aria-controls={sourcePreviewId}
+        onClick={() => setShowSourcePdf((visible) => !visible)}
+      >
+        {showSourcePdf ? 'Hide source PDF' : 'View source PDF'}
+      </button>
+      {showSourcePdf && (
+        <div
+          className="medicine-source-preview"
+          id={sourcePreviewId}
+        >
+          <iframe
+            title={`${mention.source.document_title}, page ${mention.source.page_no}`}
+            src={`${api.documentFileUrl(mention.source.document_id)}#page=${mention.source.page_no}`}
+          />
+        </div>
+      )}
+    </li>
+  )
+}
+
 function UnreviewedMentions({ mentions }: { mentions: UnreviewedMedicineMention[] }) {
   return (
     <section className="medicines-section" aria-labelledby="unreviewed-mentions-title">
       <div className="medicines-section-heading">
         <div>
           <h2 id="unreviewed-mentions-title">Possible medicines in uploaded documents</h2>
-          <p>Text matches need review. They are not confirmed instructions and do not affect statuses or strip checks.</p>
+          <p>Text matches need review. They are not confirmed instructions and do not affect medicine statuses or strip checks.</p>
         </div>
       </div>
       {mentions.length > 0 ? (
         <ul className="medicine-mention-list">
           {mentions.map((mention) => (
-            <li key={`${mention.source.document_id}-${mention.source.page_no}-${mention.name}`}>
-              <div className="medicine-mention-heading">
-                <h3>{mention.name}</h3>
-                <span>Unreviewed text</span>
-              </div>
-              <p className="medicine-mention-excerpt">“{mention.excerpt}”</p>
-              <a
-                className="medicines-source-link"
-                href={`${api.documentFileUrl(mention.source.document_id)}#page=${mention.source.page_no}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {mention.source.document_title}, page {mention.source.page_no}
-                {mention.source.document_date && ` · ${displayDate(mention.source.document_date)}`}
-              </a>
-            </li>
+            <MedicineMentionCard
+              key={`${mention.source.document_id}-${mention.source.page_no}-${mention.name}`}
+              mention={mention}
+            />
           ))}
         </ul>
       ) : (

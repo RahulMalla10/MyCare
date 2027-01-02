@@ -1,10 +1,14 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.auth.routes import router as auth_router
+from app.calendar.routes import router as calendar_router
 from app.auth.service import LOGIN_FAILURE_MESSAGE
 from app.assistant.routes import router as assistant_router
+from app.assistant.server import LocalAssistantServer
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import validate_request_origin
@@ -14,13 +18,27 @@ from app.medicines.routes import router as medicines_router
 from app.records.routes import router as records_router
 
 settings = get_settings()
-app = FastAPI(title="MyCare")
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    assistant_settings = getattr(application.state, "settings", None) or get_settings()
+    assistant_server = LocalAssistantServer(assistant_settings)
+    try:
+        assistant_server.start()
+        yield
+    finally:
+        assistant_server.stop()
+
+
+app = FastAPI(title="MyCare", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(documents_router)
 app.include_router(history_router)
 app.include_router(medicines_router)
 app.include_router(assistant_router)
 app.include_router(records_router)
+app.include_router(calendar_router)
 
 
 @app.middleware("http")

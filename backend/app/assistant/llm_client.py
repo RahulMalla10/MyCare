@@ -64,19 +64,23 @@ class LocalLLMClient:
             raise AssistantUnavailable("The local assistant could not count prompt tokens.")
         return len(tokens)
 
-    def complete(self, messages: list[dict[str, str]]) -> str:
-        response = self._post(
-            "/v1/chat/completions",
-            {
-                "model": "mycare",
-                "messages": messages,
-                "temperature": 0,
-                "seed": 42,
-                "max_tokens": self.max_output_tokens,
-                "stream": False,
-            },
-            timeout=180,
-        )
+    def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        response_format: dict[str, object] | None = None,
+    ) -> str:
+        payload: dict[str, object] = {
+            "model": "mycare",
+            "messages": messages,
+            "temperature": 0,
+            "seed": 42,
+            "max_tokens": self.max_output_tokens,
+            "stream": False,
+        }
+        if response_format is not None:
+            payload["response_format"] = response_format
+        response = self._post("/v1/chat/completions", payload, timeout=180)
         choices = response.get("choices")
         if not isinstance(choices, list) or not choices:
             raise AssistantUnavailable("The local assistant returned no answer.")
