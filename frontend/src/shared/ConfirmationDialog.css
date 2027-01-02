@@ -13,7 +13,7 @@
 .confirmation-dialog {
   width: min(440px, 100%);
   box-sizing: border-box;
-  border: 1px solid #d4ded9;
+  border: 1px solid var(--mycare-border);
   border-radius: 14px;
   background: var(--mycare-surface);
   padding: 24px;

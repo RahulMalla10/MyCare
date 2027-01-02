@@ -1,4 +1,5 @@
 import { api } from '../../shared/api'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import {
   formatFactValue,
   formatRecordDate,
@@ -48,7 +49,7 @@ function FactList({ facts }: { facts: PatientRecordFact[] }) {
 export function PatientVisitSheetPage({ onNavigate }: PatientVisitSheetPageProps) {
   const { records, loading, error, retry } = usePatientRecords()
 
-  if (loading) return <p className="visit-sheet-status" role="status">Preparing your visit sheet…</p>
+  if (loading) return <LoadingSkeleton label="Preparing your visit sheet" variant="cards" />
   if (error || !records) {
     return (
       <div className="visit-sheet-error" role="alert">

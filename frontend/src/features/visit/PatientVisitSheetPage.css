@@ -139,7 +139,7 @@
 .visit-sheet-list p,
 .visit-fact-list p {
   margin: 2px 0;
-  color: #384a43;
+  color: var(--mycare-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -159,10 +159,10 @@
 }
 
 .visit-sheet-caution {
-  border-left: 3px solid #a26b18;
-  background: #fff8ea;
+  border-left: 3px solid var(--mycare-warning);
+  background: var(--mycare-warning-surface);
   padding: 10px 12px;
-  color: #68420d !important;
+  color: var(--mycare-warning-text) !important;
 }
 
 @media print {
