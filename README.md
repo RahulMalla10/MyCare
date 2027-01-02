@@ -9,6 +9,7 @@ MyCare is a personal health-records app for keeping medical documents and everyd
 - Review a source-linked health timeline and charts of comparable dated results.
 - Plan medicine reminders, appointments, and to-dos on a calendar.
 - Ask MyCare questions about your records or ask the local assistant general questions.
+- Switch between light and dark appearance; MyCare remembers your choice in this browser.
 
 Ask MyCare runs through a local llama.cpp model. When you ask about your records, answers link back to their documents. Extracted details should be checked against their source; MyCare is not a diagnosis or a replacement for professional care. Reminders are personal schedules, not confirmation that medicine was taken.
 
