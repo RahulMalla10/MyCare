@@ -113,8 +113,73 @@ def test_lab_summary_does_not_claim_a_previous_flag_is_a_current_result():
         [source],
     )
 
-    assert "clearly flagged current result" in answer
+    assert "Within the stated range" in answer
     assert "The ." not in answer
+    assert "Above range or flagged high" not in answer
+    assert used_sources == [source]
+
+
+def test_lab_summary_compares_results_with_printed_ranges_and_quotes_recommendations():
+    source = Evidence(
+        citation_id="E001",
+        source_type="DOCUMENT_EXTRACTED",
+        document_id=1,
+        page_no=1,
+        patient_entry_type=None,
+        patient_entry_id=None,
+        label="Self Report",
+        excerpt="",
+        text=(
+            "Test Result Unit Reference range\n"
+            "HbA1c 8.1 % 4.0-5.6\n"
+            "Creatinine 0.8 mg/dL 0.6-1.2\n"
+            "HDL cholesterol 44 mg/dL above 50\n"
+            "TSH 2026-10-11 3.2 mIU/L 0.4-4.0\n"
+            "Vitamin D (25-OH) 24 ng/mL (L) 30-100\n"
+            "Recommendation:\n"
+            "Discuss the abnormal results with your clinician.\n"
+        ),
+    )
+
+    answer, used_sources = lab_report_answer(
+        "What does my report suggest? What's in range and what's out of range?",
+        [source],
+    )
+
+    assert "HbA1c: 8.1%" in answer
+    assert "Above range or flagged high" in answer
+    assert "Creatinine: 0.8 mg/dL" in answer
+    assert "Within the stated range" in answer
+    assert "HDL cholesterol: 44 mg/dL" in answer
+    assert "Below range or flagged low" in answer
+    assert "TSH: 3.2 mIU/L" in answer
+    assert "Vitamin D (25-OH): 24 ng/mL" in answer
+    assert "Discuss the abnormal results with your clinician." in answer
+    assert used_sources == [source]
+
+
+def test_lab_summary_does_not_guess_when_no_reference_range_is_available():
+    source = Evidence(
+        citation_id="E001",
+        source_type="DOCUMENT_EXTRACTED",
+        document_id=1,
+        page_no=1,
+        patient_entry_type=None,
+        patient_entry_id=None,
+        label="Lab Report",
+        excerpt="",
+        text="Test Result Unit\nVitamin D 24 ng/mL\n",
+    )
+
+    answer, used_sources = lab_report_answer(
+        "What is in range and out of range in my report?",
+        [source],
+    )
+
+    assert "Not classified from the report" in answer
+    assert "Vitamin D: 24 ng/mL" in answer
+    assert "did not find an explicit recommendation" in answer
+    assert "Do not change medicines" in answer
     assert used_sources == [source]
 
 

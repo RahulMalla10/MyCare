@@ -103,6 +103,8 @@ def test_lab_report_summary_is_verified_without_calling_model(test_context, monk
                 "HbA1c 8.1 (H) % below 5.7\n"
                 "Fasting glucose 162 (H) mg/dL 70 - 99\n"
                 "HDL cholesterol 44 (L) mg/dL above 50\n"
+                "Creatinine 0.8 mg/dL 0.6-1.1\n"
+                "Recommendation: Discuss abnormal results with your clinician.\n"
             ),
         )
     )
@@ -111,7 +113,11 @@ def test_lab_report_summary_is_verified_without_calling_model(test_context, monk
     response = client.post(
         "/api/v1/assistant/messages",
         headers=STATE_HEADERS,
-        json={"content": "What does my lab report suggest?"},
+        json={
+            "content": (
+                "What does my report suggest? What's in range and what's out of range?"
+            ),
+        },
     )
 
     assert response.status_code == 200
@@ -120,44 +126,79 @@ def test_lab_report_summary_is_verified_without_calling_model(test_context, monk
     assert "HbA1c" in payload["content"]
     assert "Fasting glucose" in payload["content"]
     assert "HDL cholesterol" in payload["content"]
+    assert "Above range or flagged high" in payload["content"]
+    assert "Within the stated range" in payload["content"]
+    assert "Creatinine: 0.8 mg/dL" in payload["content"]
+    assert "Discuss abnormal results with your clinician." in payload["content"]
     assert payload["sources"][0]["citation_id"] == "E001"
 
 
-def test_greeting_and_out_of_context_answers_do_not_call_model(test_context, monkeypatch):
+def test_greetings_and_date_questions_stay_isolated_while_general_chat_uses_local_model(
+    test_context,
+    monkeypatch,
+):
     from app.assistant import routes
 
-    class UnexpectedClient:
-        def __init__(self, _settings):
-            raise AssertionError("General chat must not call the local model.")
+    class LocalChatClient:
+        context_size = 4000
+        max_output_tokens = 100
 
-    monkeypatch.setattr(routes, "LocalLLMClient", UnexpectedClient)
-    client, _ = test_context
+        def __init__(self, _settings):
+            pass
+
+        def count_tokens(self, _prompt: str) -> int:
+            return 20
+
+        def complete(self, messages: list[dict[str, str]]) -> str:
+            prompt = "\n".join(message["content"] for message in messages)
+            assert "EVIDENCE:" not in prompt
+            assert "The clinician documented a dose" not in prompt
+            return "Here is a friendly joke."
+
+    monkeypatch.setattr(routes, "LocalLLMClient", LocalChatClient)
+    client, db = test_context
     register_and_login(client)
+    add_record(db)
 
     greeting = client.post(
         "/api/v1/assistant/messages",
         headers=STATE_HEADERS,
-        json={"content": "Hello"},
+        json={"content": "ok hello bot"},
     )
-    unrelated = client.post(
+    date_question = client.post(
+        "/api/v1/assistant/messages",
+        headers=STATE_HEADERS,
+        json={"content": "whats the date?"},
+    )
+    general_question = client.post(
         "/api/v1/assistant/messages",
         headers=STATE_HEADERS,
         json={"content": "Tell me a joke"},
+    )
+    general_health_question = client.post(
+        "/api/v1/assistant/messages",
+        headers=STATE_HEADERS,
+        json={"content": "What is diabetes?"},
     )
 
     assert greeting.status_code == 200
     greeting_payload = greeting.json()["assistant_message"]
     assert greeting_payload["verification_status"] == "not_applicable"
-    assert "medical reports" in greeting_payload["content"]
-    assert "medicine tracking" in greeting_payload["content"]
+    assert "Hello!" in greeting_payload["content"]
     assert greeting_payload["sources"] == []
 
-    assert unrelated.status_code == 200
-    unrelated_payload = unrelated.json()["assistant_message"]
-    assert unrelated_payload["verification_status"] == "not_applicable"
-    assert "I’m here to help" in unrelated_payload["content"]
-    assert "medicine tracking" in unrelated_payload["content"]
-    assert unrelated_payload["sources"] == []
+    assert date_question.status_code == 200
+    date_payload = date_question.json()["assistant_message"]
+    assert date_payload["verification_status"] == "not_applicable"
+    assert date_payload["content"].startswith("Today is ")
+    assert date_payload["sources"] == []
+
+    for response in (general_question, general_health_question):
+        assert response.status_code == 200
+        answer = response.json()["assistant_message"]
+        assert answer["verification_status"] == "not_applicable"
+        assert answer["content"] == "Here is a friendly joke."
+        assert answer["sources"] == []
 
 
 def test_last_medicine_recommendation_uses_uploaded_pages_without_reviewed_facts(
