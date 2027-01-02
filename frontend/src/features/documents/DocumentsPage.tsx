@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { api } from '../../shared/api'
 import { useConfirmation } from '../../shared/useConfirmation'
+import { LoadingSkeleton } from '../../shared/LoadingSkeleton'
 import type { DocumentDetail, DocumentFact, DocumentListItem } from '../../shared/api'
 import { uploadDocumentsWithConfirmation } from '../../shared/uploadDocuments'
 import type { DocumentUploadResult } from '../../shared/uploadDocuments'
@@ -204,7 +205,7 @@ export function DocumentsPage() {
         }}>
           Back to documents
         </button>
-        {detailLoading && <p className="documents-status" role="status">Loading document…</p>}
+        {detailLoading && <LoadingSkeleton label="Loading document" variant="rows" />}
         {detailError && (
           <div className="documents-notice documents-error" role="alert">
             <p>{detailError}</p>
@@ -267,7 +268,7 @@ export function DocumentsPage() {
         </label>
       </section>
 
-      {uploading && <p className="documents-status" role="status">Uploading files one at a time…</p>}
+      {uploading && <LoadingSkeleton label="Uploading selected files" variant="compact" />}
       {uploadResults.length > 0 && (
         <ul className="documents-upload-results" aria-label="Upload results">
           {uploadResults.map((result, index) => (
@@ -313,7 +314,7 @@ export function DocumentsPage() {
             </button>
           </div>
         )}
-        {loading && <p className="documents-status" role="status">Loading your documents…</p>}
+        {loading && <LoadingSkeleton label="Loading your documents" variant="rows" />}
         {listError && (
           <div className="documents-notice documents-error" role="alert">
             <p>{listError}</p>
